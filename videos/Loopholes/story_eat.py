@@ -55,7 +55,7 @@ LLEU_Y = 0.62
 
 def lleu_pose(t, bal=1.0):
     wob = 0.06 * math.sin(t * 5.0) * bal
-    return human('lleu', (0.0, LLEU_Y, 0.0), math.pi / 2, 1.0, leg=0.55 * bal, rs=1.5 * bal, ls=1.5 * bal, rab=1.3 * bal, lab=1.3 * bal,
+    return human('lleu', (0.0, LLEU_Y, 0.0), math.pi / 2, 1.0, leg=0.7 * bal, rs=1.5 * bal, ls=1.5 * bal, rab=1.3 * bal, lab=1.3 * bal,
                  lean=wob, tilt=-wob, mouth=0.25, brow=0.4)
 
 
@@ -64,9 +64,9 @@ def wales_set(t):
 
 
 def S_hook1(t, u):
-    cam = V3((0.9, 1.35, 4.4), (0.7, 1.4, 3.8), ease(u))
+    cam = V3((1.0, 1.7, 5.4), (0.8, 1.75, 4.8), ease(u))
     objs = wales_set(t) + [lleu_pose(t)]
-    return dict(cam=cam, tgt=(0.0, 1.3, 0.0), fov=48, scene=18, sp=[*SUN18, 0.0], objs=objs,
+    return dict(cam=cam, tgt=(0.0, 1.85, 0.0), fov=48, scene=18, sp=[*SUN18, 0.0], objs=objs,
                 text=[("HE COULD ONLY DIE", 0.12, 0.0, 99), ("ON A GOAT", 0.19, 0.0, 99)])
 
 
@@ -162,8 +162,8 @@ def S_baldr2(t, u):
         p = hand + (tgt - hand) * k
         dv = tgt - hand
         objs.append(prop37('dart', tuple(p), math.atan2(dv[0], dv[2]), 1.0, -math.atan2(dv[1], math.hypot(dv[0], dv[2]))))
-    cam = V3((-2.9, 1.5, 4.3), (-2.5, 1.5, 3.8), ease(u))
-    return dict(cam=cam, tgt=(0.8, 1.3, 0.9), fov=50, scene=12, sp=[*SUN12, 0.09], objs=objs,
+    cam = V3((0.6, 1.7, 5.6), (0.6, 1.7, 5.0), ease(u))
+    return dict(cam=cam, tgt=(0.7, 1.4, 0.8), fov=50, scene=12, sp=[*SUN12, 0.09], objs=objs,
                 labels=[("LOKI", (LOKI[0], LOKI[1] + 2.4, LOKI[2]), a0 + (b0 - a0) * 0.55, b0)],
                 flash=[(t_throw + 0.45, 0.2)], shake=0.4 if t_throw + 0.45 < t < t_throw + 0.75 else 0,
                 text=[("MISTLETOE", 0.2, t_throw - 0.3, b0)])
@@ -213,8 +213,8 @@ def S_lleu2(t, u):
     bal = ease(u / 0.3)
     objs = wales_set(t) + [lleu_pose(t, bal) if bal > 0.05 else human('lleu', (0.0, LLEU_Y, 0.0), math.pi / 2, 1.0)]
     ang = lerp(0.3, 1.2, ease(u))
-    cam = (math.sin(ang) * 4.8, 1.5, math.cos(ang) * 4.8)
-    return dict(cam=cam, tgt=(0.0, 1.4, 0.0), fov=50, scene=18, sp=[*SUN18, 0.0], objs=objs,
+    cam = (math.sin(ang) * 5.2, 1.8, math.cos(ang) * 5.2)
+    return dict(cam=cam, tgt=(0.0, 1.75, 0.0), fov=50, scene=18, sp=[*SUN18, 0.0], objs=objs,
                 text=[("1 FOOT ON A BATHTUB", 0.17, cut(3, 0.42), cut(3, 0.72)), ("1 FOOT ON A GOAT", 0.23, wt("goat", cut(3, 0.4), cut(3, 0.55)), cut(3, 0.72))])
 
 
@@ -223,8 +223,8 @@ def S_lleu3(t, u):
     raise_ = ease((u - 0.55) / 0.25)
     objs = wales_set(t) + [lleu_pose(t), human('blodeuwedd', WIFE, face_yaw(WIFE, (0, 0, 0)), 1.0, rs=1.2, re=1.0, mouth=0.5, brow=0.5)]
     objs.append(human('gronw', GRONW, face_yaw(GRONW, (0, 1, 0)), 1.05, held=7, rs=lerp(0.6, 2.8, raise_), re=lerp(0.6, 0.1, raise_), brow=-0.8, mouth=0.2))
-    cam = V3((1.2, 1.7, 6.6), (1.0, 1.7, 5.9), ease(u))
-    return dict(cam=cam, tgt=(-0.4, 1.3, 0.0), fov=52, scene=18, sp=[*SUN18, 0.0], objs=objs,
+    cam = V3((1.2, 2.0, 7.2), (1.0, 2.0, 6.5), ease(u))
+    return dict(cam=cam, tgt=(-0.4, 1.7, 0.0), fov=52, scene=18, sp=[*SUN18, 0.0], objs=objs,
                 labels=[("HIS WIFE", (WIFE[0], WIFE[1] + 2.2, WIFE[2]), a0 + (b0 - a0) * 0.72, b0)], flash=[(b0 - 0.2, 0.2)])
 
 
@@ -241,6 +241,12 @@ def S_nam1(t, u):
                 text=[("NOT DAY OR NIGHT", 0.27, cut(4, 0.1), cut(4, 0.55)), ("NOT WET OR DRY", 0.33, wt("wet", cut(4, 0.2), cut(4, 0.4)), cut(4, 0.55))])
 
 
+def S_nam1b(t, u):
+    d = S_nam1(t, u); d.pop('title', None)
+    d['cam'] = V3((-3.6, 2.5, 3.9), (-3.3, 2.4, 3.5), ease(u)); d['tgt'] = (1.4, 1.9, -0.6)
+    return d
+
+
 def S_nam2(t, u):
     a0, b0 = span(4)
     t_throw = wt("foam", a0, cut(4, 0.9)) - 0.3
@@ -254,8 +260,8 @@ def S_nam2(t, u):
         tgt = np.array([NAM[0], 1.9, NAM[2]])
         objs.append(prop37('foam', tuple(hand + (tgt - hand) * k), 0, 0.6))
     for i in range(5): objs.append(prop37('foam', (-0.8 + 0.6 * i, 0.04, 2.2 - 0.3 * (i % 2)), i, 0.35))
-    cam = V3((-4.6, 1.6, 5.8), (-4.2, 1.6, 5.3), ease(u))
-    return dict(cam=cam, tgt=(0.4, 1.5, -0.2), fov=52, scene=13, sp=[1, 1, 0, 0], objs=objs, flash=[(t_throw + 0.4, 0.2)],
+    cam = V3((-0.6, 1.6, 6.3), (-0.6, 1.6, 5.7), ease(u))
+    return dict(cam=cam, tgt=(-0.1, 1.7, 0.3), fov=52, scene=13, sp=[1, 1, 0, 0], objs=objs, flash=[(t_throw + 0.4, 0.2)],
                 shake=0.4 if t_throw + 0.4 < t < t_throw + 0.7 else 0, text=[("TWILIGHT + SEA FOAM", 0.2, t_throw - 0.2, b0)])
 
 
@@ -269,8 +275,8 @@ def build():
     a, b = span(3)
     m1 = wt("bathtub", a, cut(3, 0.45)) - 0.5; m2 = wt("wife", a, cut(3, 0.68)) - 0.2
     S += [Shot(a, m1, S_lleu1), Shot(m1, m2, S_lleu2), Shot(m2, b, S_lleu3)]
-    a, b = span(4); m = wt("twilight", a, cut(4, 0.7)) - 0.3
-    S += [Shot(a, m, S_nam1), Shot(m, b, S_nam2)]
+    a, b = span(4); m = wt("twilight", a, cut(4, 0.7)) - 0.3; m0 = wt("day", a, cut(4, 0.35)) - 0.25
+    S += [Shot(a, m0, S_nam1), Shot(m0, m, S_nam1b), Shot(m, b, S_nam2)]
     a, b = span(5); m = wt("vishnu", a, cut(5, 0.5)) - 0.2
     S += [Shot(a, m, S_hiranya1), Shot(m, b, S_hiranya2)]
     return S
@@ -286,4 +292,4 @@ def shot_at(T):
 
 VIDEO_NAME = 'Craziest Loopholes in Mythology'
 THUMB = (('CRAZIEST LOOPHOLES', 'IN MYTHOLOGY'), '#1 BEAT EVERY RULE', 1.2)
-FIX = {'baldur': 'Baldur', 'lay': 'Lleu', 'namoochee': 'Namuchi', 'namuchi': 'Namuchi'}
+FIX = {'baldur': 'Baldur', 'lay': 'Lleu', 'le': 'Lleu', 'nemuchi': 'Namuchi', 'namoochee': 'Namuchi'}
