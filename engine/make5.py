@@ -325,7 +325,7 @@ def render_shot(si):
     specs = specs_for(times)
     out = os.path.join(OUTDIR, f'shot_{si:02d}.mp4'); tmp = os.path.join(OUTDIR, f'shot_{si:02d}.part.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '17', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
+                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
     t0 = time.time()
     def cb(i, rgb, gl):
         T, s_i, sh, u, d, _ = specs[i]

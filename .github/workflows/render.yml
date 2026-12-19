@@ -1,6 +1,7 @@
 # Renders one video project in parallel on GitHub's machines.
 # Run it from the Actions tab: "Render video" -> Run workflow -> type the project folder name (e.g. "Biggest Eaters").
 name: Render video
+permissions: { contents: write }
 on:
   workflow_dispatch:
     inputs:
@@ -41,9 +42,14 @@ jobs:
           cd engine
           python3 make5.py thumb --proj "../videos/${{ inputs.project }}"
           python3 make5.py final --proj "../videos/${{ inputs.project }}"
+      - name: Save the finished video into the repo (if under 95 MB)
+        run: |
+          P="videos/${{ inputs.project }}"
+          mkdir -p "$P/finished"; mv "$P"/*.mp4 "$P"/Thumbnail*.jpg "$P/finished/" 2>/dev/null || true
+          git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
+          for f in "$P"/finished/*; do s=$(stat -c%s "$f"); if [ $s -lt 95000000 ]; then git add "$f"; fi; done
+          git commit -m "Finished video: ${{ inputs.project }}" && git pull --rebase && git push || true
       - uses: actions/upload-artifact@v4
         with:
           name: finished-video
-          path: |
-            videos/${{ inputs.project }}/*.mp4
-            videos/${{ inputs.project }}/Thumbnail*.jpg
+          path: videos/${{ inputs.project }}/finished/
