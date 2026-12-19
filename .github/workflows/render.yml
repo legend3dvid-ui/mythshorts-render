@@ -12,6 +12,7 @@ jobs:
     outputs: { shots: "${{ steps.n.outputs.shots }}" }
     steps:
       - uses: actions/checkout@v4
+      - run: pip install -q numpy
       - id: n
         run: |
           N=$(python3 -c "import sys; sys.path.insert(0,'videos/${{ inputs.project }}'); sys.path.insert(0,'engine'); import story_eat as s; print(len(s.SHOTS))")
