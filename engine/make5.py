@@ -25,7 +25,7 @@ PROJ = opt('--proj', HERE)
 RENDERER = opt('--renderer', os.path.join(HERE, 'render5.exe' if os.name == 'nt' else 'render5'))
 FONTS = os.path.join(HERE, 'fonts')
 OUTDIR = os.path.join(PROJ, 'renders'); os.makedirs(OUTDIR, exist_ok=True)
-VIDEO_NAME = 'Biggest Eaters in Mythology'
+VIDEO_NAME = getattr(story, 'VIDEO_NAME', 'Biggest Eaters in Mythology')
 
 # ---------------------------------------------------------------- words / captions
 FIX = {'chronos': 'Kronos', 'baku': 'Bakunawa,', "na'a": '', "'a": '', 'na': '', 'wa,': '', 'wa': '', 'skol,': 'Sköll', 'skol': 'Sköll', 'chased': 'chase', 'legends.': 'legends.'}
@@ -41,6 +41,7 @@ def load_words():
             if not raw: continue
             out.append([w['start'], w['end'], raw])
     return out
+FIX.update({k.lower(): v for k, v in getattr(story, 'FIX', {}).items()})
 WORDS = load_words()
 GROUPS = []
 for i in range(0, len(WORDS), 3):
@@ -241,6 +242,17 @@ def overlays(img, d, T, sh, u):
             if vis <= 0: continue
             dr.line([(x - 10, yy), (x + 18, yy)], fill=(200, 180, 255), width=3)
             dr.text((x + 26, yy), lb, font=font('Montserrat[wght].ttf', int(W * 0.03)), fill=(230, 220, 255), stroke_width=2, stroke_fill=(0, 0, 0), anchor='lm')
+    if 'checklist' in d:
+        f = font('Anton-Regular.ttf', int(W * 0.075))
+        shown = [c for c in d['checklist'] if T >= c[1]]
+        for i, (txt, t0, ok) in enumerate(shown):
+            k = eo((T - t0) / 0.15)
+            y = H * (0.26 + 0.062 * i); x = W * 0.12
+            col = (90, 230, 90) if ok else (255, 70, 70)
+            dr.text((x + W * 0.1, y), txt, font=f, fill=(255, 255, 255), stroke_width=4, stroke_fill=(0, 0, 0), anchor='lm')
+            r = W * 0.03 * (0.6 + 0.4 * k); lw = max(4, W // 110)
+            if ok: dr.line([(x - r, y), (x - r * 0.2, y + r * 0.8), (x + r, y - r * 0.9)], fill=col, width=lw)
+            else: dr.line([(x - r, y - r), (x + r, y + r)], fill=col, width=lw); dr.line([(x - r, y + r), (x + r, y - r)], fill=col, width=lw)
     draw_caption(dr, T)
     return np.ascontiguousarray(np.array(im)[:, :, ::-1])
 
@@ -350,14 +362,15 @@ def final():
     print('wrote', out)
 
 def thumbnail():
-    specs = specs_for([1.4])
+    specs = specs_for([getattr(story, 'THUMB', (0, 0, 1.4))[2]])
     T, si, sh, u, d, line = specs[0]
     imgs = []
     run_renderer([line], lambda i, rgb, gl: imgs.append(grade(rgb, gl)))
     im = Image.fromarray(imgs[0][:, :, ::-1]); dr = ImageDraw.Draw(im)
-    draw_center(dr, 'BIGGEST EATERS', H * 0.1, W * 0.13, fill=(255, 255, 255))
-    draw_center(dr, 'IN MYTHOLOGY', H * 0.17, W * 0.09, fill=(255, 214, 40))
-    draw_center(dr, '#1 ATE THE UNIVERSE', H * 0.84, W * 0.085, fill=(255, 255, 255))
+    (l1, l2), l3, _ = getattr(story, 'THUMB', (('BIGGEST EATERS', 'IN MYTHOLOGY'), '#1 ATE THE UNIVERSE', 1.4))
+    draw_center(dr, l1, H * 0.1, W * 0.12, fill=(255, 255, 255))
+    draw_center(dr, l2, H * 0.17, W * 0.09, fill=(255, 214, 40))
+    draw_center(dr, l3, H * 0.84, W * 0.085, fill=(255, 255, 255))
     p = os.path.join(PROJ, 'Thumbnail - ' + VIDEO_NAME + '.jpg'); im.save(p, quality=95); print('wrote', p)
 
 if __name__ == '__main__':
