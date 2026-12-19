@@ -1,0 +1,1981 @@
+// render4: full-scene SDF raymarcher for "Most Loyal Dogs in Mythology".
+// stdin, one frame per line:
+//   W H camx camy camz tx ty tz fov scene time p0..p7 nobj [type px py pz yaw pitch scale prm nq q0..q(nq-1)]*nobj
+// stdout per frame: RGB8 (W*H*3, tonemapped sRGB), glow RGB8 (W*H*3), depth8 (W*H)
+#include <stdio.h>
+#include <stdlib.h>
+#include <math.h>
+#include <string.h>
+#include <stdint.h>
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#endif
+
+typedef struct { float x, y, z; } v3;
+static inline v3 V(float x, float y, float z) { v3 r = {x, y, z}; return r; }
+static inline v3 add(v3 a, v3 b) { return V(a.x + b.x, a.y + b.y, a.z + b.z); }
+static inline v3 sub(v3 a, v3 b) { return V(a.x - b.x, a.y - b.y, a.z - b.z); }
+static inline v3 mul(v3 a, float s) { return V(a.x * s, a.y * s, a.z * s); }
+static inline v3 vmul(v3 a, v3 b) { return V(a.x * b.x, a.y * b.y, a.z * b.z); }
+static inline float dot(v3 a, v3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline float len(v3 a) { return sqrtf(dot(a, a)); }
+static inline v3 norm(v3 a) { float l = len(a); return l > 1e-9f ? mul(a, 1.0f / l) : V(0, 1, 0); }
+static inline v3 cross(v3 a, v3 b) { return V(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x); }
+static inline float clampf(float x, float a, float b) { return x < a ? a : (x > b ? b : x); }
+static inline float mixf(float a, float b, float t) { return a + (b - a) * t; }
+static inline v3 mixv(v3 a, v3 b, float t) { return add(a, mul(sub(b, a), t)); }
+static inline float sstep(float a, float b, float x) { float t = clampf((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
+static inline float signf(float x) { return x < 0 ? -1.f : 1.f; }
+static inline float len2(float x, float y) { return sqrtf(x * x + y * y); }
+static inline v3 rotX(v3 p, float a) { float c = cosf(a), s = sinf(a); return V(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
+static inline v3 rotY(v3 p, float a) { float c = cosf(a), s = sinf(a); return V(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+static inline v3 rotZ(v3 p, float a) { float c = cosf(a), s = sinf(a); return V(c * p.x - s * p.y, s * p.x + c * p.y, p.z); }
+static inline float smin(float a, float b, float k) { float h = clampf(0.5f + 0.5f * (b - a) / k, 0, 1); return mixf(b, a, h) - k * h * (1 - h); }
+
+static float gtime; static int scene; static float SP[8];
+// ---------- noise ----------
+static inline float hash3(int x, int y, int z) {
+    uint32_t h = (uint32_t)x * 374761393u + (uint32_t)y * 668265263u + (uint32_t)z * 2147483647u;
+    h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16; return (h & 0xffffff) / 16777215.0f;
+}
+static float vnoise(v3 p) {
+    int ix = (int)floorf(p.x), iy = (int)floorf(p.y), iz = (int)floorf(p.z);
+    float fx = p.x - ix, fy = p.y - iy, fz = p.z - iz;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+    float a = mixf(hash3(ix, iy, iz), hash3(ix + 1, iy, iz), fx), b = mixf(hash3(ix, iy + 1, iz), hash3(ix + 1, iy + 1, iz), fx);
+    float c = mixf(hash3(ix, iy, iz + 1), hash3(ix + 1, iy, iz + 1), fx), d = mixf(hash3(ix, iy + 1, iz + 1), hash3(ix + 1, iy + 1, iz + 1), fx);
+    return mixf(mixf(a, b, fy), mixf(c, d, fy), fz);
+}
+static float fbm(v3 p) { return 0.5f * vnoise(p) + 0.28f * vnoise(mul(p, 2.03f)) + 0.14f * vnoise(mul(p, 4.07f)) + 0.08f * vnoise(mul(p, 8.1f)); }
+static float n2(float x, float z) { return vnoise(V(x, 0.37f, z)); }
+static float fbm2(float x, float z) { return 0.5f * n2(x, z) + 0.27f * n2(x * 2.1f, z * 2.1f) + 0.14f * n2(x * 4.3f, z * 4.3f) + 0.07f * n2(x * 8.7f, z * 8.7f); }
+
+// ---------- primitives ----------
+static float sdRoundCone(v3 p, v3 a, v3 b, float r1, float r2) {
+    v3 ba = sub(b, a); float l2 = dot(ba, ba); if (l2 < 1e-8f) return len(sub(p, a)) - fmaxf(r1, r2);
+    float rr = r1 - r2; float a2 = l2 - rr * rr; float il2 = 1.0f / l2;
+    v3 pa = sub(p, a); float y = dot(pa, ba); float z = y - l2;
+    v3 xv = sub(mul(pa, l2), mul(ba, y)); float x2 = dot(xv, xv); float y2 = y * y * l2; float z2 = z * z * l2;
+    float k = signf(rr) * rr * rr * x2;
+    if (signf(z) * a2 * z2 > k) return sqrtf(x2 + z2) * il2 - r2;
+    if (signf(y) * a2 * y2 < k) return sqrtf(x2 + y2) * il2 - r1;
+    return (sqrtf(x2 * a2 * il2) + y * rr) * il2 - r1;
+}
+static float sdCap(v3 p, v3 a, v3 b, float r) {
+    v3 pa = sub(p, a), ba = sub(b, a); float h = clampf(dot(pa, ba) / fmaxf(dot(ba, ba), 1e-9f), 0, 1);
+    return len(sub(pa, mul(ba, h))) - r;
+}
+static float sdTorus(v3 p, float R, float r) { return len2(len2(p.x, p.z) - R, p.y) - r; }
+static float sdCyl(v3 p, float h, float r) { float dx = len2(p.x, p.z) - r, dy = fabsf(p.y) - h; return fminf(fmaxf(dx, dy), 0) + len2(fmaxf(dx, 0), fmaxf(dy, 0)); }
+static float sdBox(v3 p, v3 b, float r) {
+    v3 q = V(fabsf(p.x) - b.x, fabsf(p.y) - b.y, fabsf(p.z) - b.z);
+    return len(V(fmaxf(q.x, 0), fmaxf(q.y, 0), fmaxf(q.z, 0))) + fminf(fmaxf(q.x, fmaxf(q.y, q.z)), 0) - r;
+}
+static float sdEll(v3 p, v3 r) {
+    float k0 = len(V(p.x / r.x, p.y / r.y, p.z / r.z)), k1 = len(V(p.x / (r.x * r.x), p.y / (r.y * r.y), p.z / (r.z * r.z)));
+    return k0 * (k0 - 1.0f) / fmaxf(k1, 1e-6f);
+}
+static float sdSph(v3 p, float r) { return len(p) - r; }
+
+// ---------- materials ----------
+enum { M_NONE = 0, M_FUR, M_NOSE, M_EYE, M_EYEW, M_TONGUE, M_TEETH, M_FEATHER, M_GOLD, M_IRON, M_STONE, M_WOOD, M_DIRT, M_SNOW,
+       M_ROCK, M_HAY, M_CLOTHW, M_SKIN, M_HAIR, M_CLOTH, M_CLOTH2, M_BOOT, M_BEARD, M_MOUTH, M_WHITE, M_STEEL, M_GLOWSOUL,
+       M_WATER, M_FLAME, M_CLOUD, M_MARBLE, M_PLANT, M_BLANKET, M_GEM, M_BONE, M_SAND };
+typedef struct { float d; int m; } hit;
+#define M_PAL 100
+enum { P_HFUR, P_HFACE, P_RED, P_DARK, P_WHITE, P_CLOUD, P_SUN, P_PINK, P_SKYBLUE, P_GREEN, P_LEAF, P_BARK, P_SAFFRON, P_BEARD, P_TEAL, P_NAVY, P_PURPLE, P_GREY, P_BLUESKIN, P_MOON, P_SAND, P_ROCKB, P_ROCKL, P_SEA, P_ORANGE, P_YELLOW, P_BLACK, P_GRASS, P_TREE, P_MARBLE, P_THATCH, P_HUT, P_WINDOW, P_DRAGON, P_DRAGONB, P_FIN, P_MOUTHR, P_EYEGLOW, P_SHESHA, P_SHESHAB, P_HOOD, P_CONCH, P_ROCKG, P_BLANKETB, P_CLOTHW, P_PALM, P_TRUNK, P_PEAK, P_CYPRESS, P_SKOLL, P_HATI, NPAL };
+static v3 PAL[64]; static float PALR[64]; static int PALE[64];
+static void initPal(void) {
+    for (int i = 0; i < 64; i++) { PAL[i] = V(0.5f, 0.5f, 0.5f); PALR[i] = 0.6f; PALE[i] = 0; }
+    PAL[P_HFUR] = V(0.85f, 0.2f, 0.04f); PALR[P_HFUR] = 0.7f;
+    PAL[P_HFACE] = V(1.0f, 0.72f, 0.5f); PALR[P_HFACE] = 0.55f;
+    PAL[P_RED] = V(0.85f, 0.05f, 0.06f);
+    PAL[P_DARK] = V(0.02f, 0.015f, 0.02f); PALR[P_DARK] = 0.15f;
+    PAL[P_WHITE] = V(1.0f, 1.0f, 1.0f); PALR[P_WHITE] = 0.2f;
+    PAL[P_CLOUD] = V(1.0f, 1.0f, 1.0f); PALR[P_CLOUD] = 1.0f;
+    PAL[P_SUN] = V(1.0f, 0.85f, 0.3f); PALE[P_SUN] = 1;
+    PAL[P_PINK] = V(0.95f, 0.4f, 0.45f);
+    PAL[P_GREEN] = V(0.25f, 0.7f, 0.15f); PAL[P_LEAF] = V(0.15f, 0.55f, 0.12f); PAL[P_BARK] = V(0.4f, 0.22f, 0.1f);
+    PAL[P_SAFFRON] = V(1.0f, 0.5f, 0.05f); PAL[P_BEARD] = V(0.95f, 0.95f, 0.92f);
+    PAL[P_TEAL] = V(0.05f, 0.6f, 0.6f); PAL[P_NAVY] = V(0.03f, 0.06f, 0.25f); PAL[P_PURPLE] = V(0.45f, 0.1f, 0.7f);
+    PAL[P_GREY] = V(0.35f, 0.36f, 0.4f); PAL[P_BLUESKIN] = V(0.15f, 0.35f, 0.9f); PAL[P_MOON] = V(0.95f, 0.95f, 0.85f); PALE[P_MOON] = 1;
+    PAL[P_SAND] = V(0.95f, 0.75f, 0.45f); PAL[P_ROCKB] = V(0.55f, 0.3f, 0.18f); PAL[P_ROCKL] = V(0.8f, 0.5f, 0.3f);
+    PAL[P_SEA] = V(0.0f, 0.55f, 0.75f); PAL[P_ORANGE] = V(1.0f, 0.45f, 0.0f); PAL[P_YELLOW] = V(1.0f, 0.85f, 0.1f); PAL[P_BLACK] = V(0.0f, 0.0f, 0.0f);
+    PAL[P_GRASS] = V(0.3f, 0.72f, 0.12f); PALR[P_GRASS] = 0.9f; PAL[P_TREE] = V(0.1f, 0.5f, 0.12f); PALR[P_TREE] = 0.85f;
+    PAL[P_MARBLE] = V(0.95f, 0.92f, 0.85f); PALR[P_MARBLE] = 0.4f; PAL[P_THATCH] = V(0.85f, 0.65f, 0.3f); PALR[P_THATCH] = 0.95f;
+    PAL[P_HUT] = V(0.55f, 0.32f, 0.15f); PAL[P_WINDOW] = V(1.0f, 0.65f, 0.25f); PALE[P_WINDOW] = 1;
+    PAL[P_DRAGON] = V(0.02f, 0.55f, 0.5f); PALR[P_DRAGON] = 0.35f; PAL[P_DRAGONB] = V(0.95f, 0.85f, 0.55f); PAL[P_FIN] = V(0.9f, 0.15f, 0.1f);
+    PAL[P_MOUTHR] = V(0.55f, 0.02f, 0.05f); PAL[P_EYEGLOW] = V(1.0f, 0.85f, 0.1f); PALE[P_EYEGLOW] = 1;
+    PAL[P_SHESHA] = V(0.08f, 0.1f, 0.42f); PALR[P_SHESHA] = 0.35f; PAL[P_SHESHAB] = V(0.75f, 0.8f, 0.95f); PAL[P_HOOD] = V(0.12f, 0.14f, 0.55f);
+    PAL[P_CONCH] = V(1.0f, 0.97f, 0.9f); PALR[P_CONCH] = 0.25f; PAL[P_ROCKG] = V(0.45f, 0.43f, 0.42f); PAL[P_BLANKETB] = V(0.2f, 0.45f, 0.9f);
+    PAL[P_CLOTHW] = V(0.98f, 0.96f, 0.9f); PAL[P_PALM] = V(0.15f, 0.6f, 0.2f); PAL[P_TRUNK] = V(0.5f, 0.33f, 0.18f);
+    PAL[P_PEAK] = V(0.62f, 0.42f, 0.32f); PALR[P_PEAK] = 0.9f; PAL[P_CYPRESS] = V(0.06f, 0.32f, 0.12f);
+    PAL[P_SKOLL] = V(0.12f, 0.1f, 0.12f); PALR[P_SKOLL] = 0.7f; PAL[P_HATI] = V(0.7f, 0.78f, 0.95f); PALR[P_HATI] = 0.7f;
+}
+#define PM(x) (M_PAL + (x))
+static inline void U(hit *h, float d, int m) { if (d < h->d) { h->d = d; h->m = m; } }
+
+// =====================================================================================
+//                                       DOGS
+// =====================================================================================
+typedef struct {
+    float Hw, Lb, cd, cw, tuck, legR, neckL, neckR, headL, headW, muzL, muzR, earS, tailL, tailR, fur, eyeS;
+    int earT, tailT, coat, pattern, wings;
+    v3 c1, c2, c3, nose;
+} dogStyle;
+// coat: 0 hairless 1 short 2 wiry 3 fluffy 4 silky(feathered)
+// pattern: 0 plain 1 white chest/socks/muzzle 2 black ears 3 wolf saddle 4 feathered sighthound 5 pariah
+static dogStyle DS[10];
+static void initDogs(void) {
+    //                 Hw    Lb    cd    cw     tuck  legR   neckL neckR  headL headW  muzL  muzR   earS  tailL tailR  fur    eyeS
+    DS[0] = (dogStyle){0.86f, 0.80f, 0.40f, 0.12f, 0.55f, 0.034f, 0.30f, 0.075f, 0.17f, 0.085f, 0.17f, 0.045f, 0.07f, 0.55f, 0.03f, 0.016f, 1.0f, 1, 0, 2, 0, 0,
+                       V(0.30f, 0.29f, 0.27f), V(0.42f, 0.41f, 0.38f), V(0.18f, 0.17f, 0.16f), V(0.03f, 0.03f, 0.03f)};
+    DS[1] = (dogStyle){0.74f, 0.80f, 0.45f, 0.12f, 0.45f, 0.036f, 0.24f, 0.085f, 0.17f, 0.09f, 0.15f, 0.05f, 0.085f, 0.48f, 0.05f, 0.022f, 0.85f, 0, 0, 3, 3, 0,
+                       V(0.34f, 0.3f, 0.25f), V(0.62f, 0.58f, 0.52f), V(0.12f, 0.11f, 0.1f), V(0.02f, 0.02f, 0.02f)};
+    DS[2] = (dogStyle){0.60f, 0.62f, 0.44f, 0.095f, 0.6f, 0.026f, 0.19f, 0.055f, 0.14f, 0.068f, 0.155f, 0.04f, 0.11f, 0.42f, 0.022f, 0.0f, 1.0f, 2, 2, 1, 1, 0,
+                       V(0.5f, 0.28f, 0.11f), V(0.82f, 0.78f, 0.7f), V(0.36f, 0.19f, 0.08f), V(0.05f, 0.035f, 0.03f)};
+    DS[3] = (dogStyle){0.56f, 0.6f, 0.42f, 0.085f, 0.6f, 0.024f, 0.24f, 0.055f, 0.14f, 0.065f, 0.13f, 0.036f, 0.15f, 0.45f, 0.018f, 0.0f, 1.0f, 0, 2, 0, 0, 0,
+                       V(0.09f, 0.09f, 0.1f), V(0.14f, 0.13f, 0.14f), V(0.07f, 0.07f, 0.08f), V(0.02f, 0.02f, 0.02f)};
+    DS[4] = (dogStyle){0.66f, 0.66f, 0.42f, 0.08f, 0.8f, 0.022f, 0.28f, 0.05f, 0.15f, 0.06f, 0.16f, 0.032f, 0.12f, 0.58f, 0.02f, 0.0f, 1.0f, 2, 2, 4, 4, 0,
+                       V(0.72f, 0.58f, 0.4f), V(0.88f, 0.82f, 0.7f), V(0.6f, 0.44f, 0.27f), V(0.06f, 0.04f, 0.035f)};
+    DS[5] = (dogStyle){0.80f, 0.82f, 0.5f, 0.15f, 0.25f, 0.045f, 0.2f, 0.11f, 0.22f, 0.125f, 0.13f, 0.058f, 0.085f, 0.48f, 0.06f, 0.024f, 1.0f, 0, 1, 3, 2, 1,
+                       V(0.72f, 0.6f, 0.44f), V(0.84f, 0.77f, 0.65f), V(0.04f, 0.035f, 0.035f), V(0.03f, 0.03f, 0.03f)};
+    DS[6] = (dogStyle){0.56f, 0.58f, 0.44f, 0.085f, 0.55f, 0.025f, 0.2f, 0.06f, 0.14f, 0.07f, 0.12f, 0.04f, 0.1f, 0.36f, 0.03f, 0.0f, 1.05f, 0, 1, 1, 5, 0,
+                       V(0.66f, 0.4f, 0.17f), V(0.9f, 0.84f, 0.74f), V(0.5f, 0.3f, 0.12f), V(0.06f, 0.04f, 0.035f)};
+    DS[7] = DS[2];
+    DS[8] = (dogStyle){0.74f, 0.80f, 0.45f, 0.12f, 0.45f, 0.036f, 0.24f, 0.085f, 0.17f, 0.09f, 0.15f, 0.05f, 0.085f, 0.48f, 0.05f, 0.022f, 0.85f, 0, 0, 3, 3, 0,
+                       V(0.11f, 0.1f, 0.12f), V(0.22f, 0.2f, 0.24f), V(0.04f, 0.035f, 0.045f), V(0.02f, 0.02f, 0.02f)};
+    DS[9] = (dogStyle){0.74f, 0.80f, 0.45f, 0.12f, 0.45f, 0.036f, 0.24f, 0.085f, 0.17f, 0.09f, 0.15f, 0.05f, 0.085f, 0.48f, 0.05f, 0.022f, 0.85f, 0, 0, 3, 3, 0,
+                       V(0.62f, 0.7f, 0.9f), V(0.92f, 0.95f, 1.0f), V(0.35f, 0.42f, 0.62f), V(0.05f, 0.05f, 0.08f)};
+}
+typedef struct {
+    v3 chest, belly, rump, withers; v3 rc, rb, rr;   // body blobs + radii
+    v3 S[2], E[2], W[2], P[2];   // front: shoulder elbow wrist paw
+    v3 H[2], K[2], X[2], R[2];   // rear: hip knee hock paw
+    v3 N0, Hc; float hpitch, hyaw;
+    v3 T0, T1, T2, T3;
+    v3 Wr[2], Ww[2];
+    float chestBot, top;
+} dogRig;
+static v3 ik2(v3 A, v3 T, float l1, float l2, v3 hint) {
+    v3 at = sub(T, A); float d = len(at); d = clampf(d, fabsf(l1 - l2) + 1e-3f, (l1 + l2) * 0.999f);
+    v3 dir = norm(at);
+    float a = (l1 * l1 - l2 * l2 + d * d) / (2 * d); float hh = sqrtf(fmaxf(l1 * l1 - a * a, 0));
+    v3 perp = norm(sub(hint, mul(dir, dot(hint, dir))));
+    return add(add(A, mul(dir, a)), mul(perp, hh));
+}
+// q: 0 walk phase 1 gait(0..1 walk, >1 run) 2 lie(0..1; >1 head down on paws) 3 head pitch(+down) 4 head yaw 5 jaw 6 tongue
+//    7 tail wag 8 tail up 9 ears flat 10 eyes open 11 wing spread 12 body pitch(+nose up, leap) 13 body height offset (leap)
+//    14 glow 15 body roll 16 blood 17 age(grey muzzle) 18 paddle(swim) 19 thin(ribs)
+static void buildDogRig(const dogStyle *s, const float *q, dogRig *r) {
+    float ph = q[0], gait = q[1], lie = clampf(q[2], 0, 1), swim = q[18];
+    float Hw = s->Hw, Lb = s->Lb, cd = s->cd * Hw;
+    float lower = lie * (Hw - cd * 1.05f - 0.035f);
+    float bob = gait * 0.012f * Hw * sinf(ph * 2.0f) * (1 - lie);
+    float dy = -lower + bob + q[13];
+    r->top = Hw + dy;
+    r->chest = V(0, Hw - cd * 0.52f + dy, Lb * 0.26f);   r->rc = V(s->cw, cd * 0.55f, Lb * 0.27f);
+    r->belly = V(0, Hw - cd * 0.42f + dy + s->tuck * cd * 0.1f, -Lb * 0.02f); r->rb = V(s->cw * 0.82f, cd * 0.44f * (1 - 0.3f * s->tuck), Lb * 0.3f);
+    r->rump = V(0, Hw - cd * 0.48f + dy, -Lb * 0.3f);    r->rr = V(s->cw * 0.95f, cd * 0.5f, Lb * 0.22f);
+    r->withers = V(0, Hw - cd * 0.12f + dy, Lb * 0.24f);
+    r->chestBot = Hw - cd * 1.07f + dy;
+    float legPh[4] = {0.0f, 3.14159f, 3.14159f + 0.7f, 0.7f};
+    float stride = 0.16f * Hw * fminf(gait, 1.0f) + 0.1f * Hw * fmaxf(gait - 1.0f, 0.0f);
+    float liftH = 0.09f * Hw * fminf(gait, 1.5f);
+    for (int i = 0; i < 2; i++) {
+        float sg = i ? 1.f : -1.f;
+        // ---- front
+        v3 S = V(sg * s->cw * 0.72f, Hw - cd * 0.78f + dy, Lb * 0.40f);
+        float fp = ph + legPh[i];
+        v3 pawS = V(sg * s->cw * 0.62f, 0.0f, Lb * 0.42f + 0.02f + stride * sinf(fp));
+        pawS.y += liftH * fmaxf(0, cosf(fp));
+        if (swim > 0) { pawS = add(V(sg * s->cw * 0.7f, S.y - Hw * 0.45f, Lb * 0.45f), V(0, 0.08f * Hw * cosf(ph * 1.5f + i * 3.14f), 0.15f * Hw * sinf(ph * 1.5f + i * 3.14f))); }
+        v3 pawL = V(sg * s->cw * 0.55f, 0.0f, Lb * 0.42f + Hw * 0.5f);
+        v3 paw = mixv(pawS, pawL, lie);
+        float ph_ = Hw * 0.09f;
+        v3 wristT = add(paw, V(0, ph_ * (1 - lie * 0.6f) + s->legR * 0.6f, -0.012f - lie * Hw * 0.08f));
+        // rest pose defines bone lengths: elbow just under chest, slightly behind the shoulder, forearm vertical
+        v3 Er = V(S.x, (Hw - cd * 1.02f) + dy + lower, S.z - 0.07f * Hw);
+        v3 Wr0 = V(S.x, ph_ + s->legR * 0.6f, Lb * 0.42f + 0.02f - 0.012f);
+        v3 Sr = V(S.x, S.y + lower, S.z);
+        float l1 = len(sub(Er, Sr)), l2 = len(sub(Wr0, Er));
+        v3 E = ik2(S, wristT, l1, l2, V(0, -0.1f, -1.0f));
+        r->S[i] = S; r->E[i] = E; r->W[i] = wristT; r->P[i] = add(paw, V(0, s->legR * 0.8f, 0.015f));
+        // ---- rear
+        v3 Hh = V(sg * s->cw * 0.72f, Hw - cd * 0.5f + dy, -Lb * 0.38f);
+        float rp = ph + legPh[2 + i];
+        v3 pawRS = V(sg * s->cw * 0.62f, 0.0f, -Lb * 0.42f + stride * sinf(rp));
+        pawRS.y += liftH * fmaxf(0, cosf(rp));
+        if (swim > 0) { pawRS = add(V(sg * s->cw * 0.7f, Hh.y - Hw * 0.5f, -Lb * 0.5f), V(0, 0.08f * Hw * cosf(ph * 1.5f + i * 3.14f + 1.5f), 0.15f * Hw * sinf(ph * 1.5f + i * 3.14f + 1.5f))); }
+        v3 pawRL = V(sg * (s->cw * 0.95f + 0.02f), 0.0f, -Lb * 0.05f);
+        v3 pawR = mixv(pawRS, pawRL, lie);
+        v3 hockS = add(pawR, V(0, Hw * 0.24f, -0.045f * Hw / 0.6f));
+        v3 hockL = add(pawRL, V(sg * 0.02f, Hw * 0.05f, -Lb * 0.42f));
+        v3 hock = mixv(hockS, hockL, lie);
+        v3 Hr = V(Hh.x, Hh.y + lower, Hh.z);
+        v3 hockR0 = add(pawRS, V(0, Hw * 0.24f, -0.045f * Hw / 0.6f)); hockR0.y = Hw * 0.24f; hockR0.z = -Lb * 0.42f - 0.045f * Hw / 0.6f;
+        v3 Kr = V(Hh.x, Hr.y - (Hr.y - hockR0.y) * 0.55f, Hr.z + 0.13f * Hw);
+        float t1 = len(sub(Kr, Hr)), t2 = len(sub(hockR0, Kr));
+        v3 K = ik2(Hh, hock, t1, t2, V(sg * lie * 0.8f, 0.1f, 1.0f));
+        r->H[i] = Hh; r->K[i] = K; r->X[i] = hock; r->R[i] = add(pawR, V(0, s->legR * 0.8f, 0.015f));
+    }
+    // neck and head
+    r->N0 = V(0, Hw - cd * 0.22f + dy, Lb * 0.40f);
+    float nang = mixf(0.85f, 0.55f, lie) - q[3] * 0.6f + q[12] * 0.25f;
+    float dn = clampf(q[2] - 1.0f, 0, 1);
+    v3 nd = V(sinf(q[4]) * 0.35f, sinf(nang), cosf(nang));
+    r->Hc = add(r->N0, mul(norm(nd), s->neckL));
+    if (dn > 0) r->Hc = mixv(r->Hc, V(r->Hc.x, s->headW * 1.05f, Lb * 0.42f + Hw * 0.42f), dn);
+    r->hpitch = q[3] * 0.65f - q[12] * 0.2f + dn * 0.25f; r->hyaw = q[4];
+    // tail
+    float wag = q[7], up = q[8];
+    r->T0 = V(0, Hw - cd * 0.22f + dy, -Lb * 0.5f);
+    v3 d1, d2, d3;
+    if (s->tailT == 1) { d1 = V(0, 0.7f, -0.45f); d2 = V(0, 0.55f, 0.6f); d3 = V(0.15f, -0.2f, 0.7f); }
+    else if (s->tailT == 2) { d1 = V(0, -0.45f, -0.55f); d2 = V(0, -0.85f, -0.2f); d3 = V(0, -0.5f, 0.35f); }
+    else { d1 = V(0, -0.2f, -0.65f); d2 = V(0, -0.8f, -0.35f); d3 = V(0, -0.65f, -0.05f); }
+    float tl = s->tailL / 3.0f;
+    v3 a1 = rotY(rotX(norm(d1), -up), wag * 0.5f), a2 = rotY(rotX(norm(d2), -up * 1.3f), wag), a3 = rotY(rotX(norm(d3), -up * 1.4f), wag * 1.3f);
+    if (lie > 0.5f) { float k = (lie - 0.5f) * 2; a2 = norm(mixv(a2, V(0.75f, -0.4f, 0.4f), k)); a3 = norm(mixv(a3, V(0.3f, -0.2f, 1.0f), k)); }
+    r->T1 = add(r->T0, mul(a1, tl)); r->T2 = add(r->T1, mul(a2, tl)); r->T3 = add(r->T2, mul(a3, tl));
+    if (r->T2.y < s->tailR) r->T2.y = s->tailR; if (r->T3.y < s->tailR * 0.5f) r->T3.y = s->tailR * 0.5f;
+    // wings
+    float sp = q[11];
+    for (int i = 0; i < 2; i++) {
+        float sg = i ? 1.f : -1.f;
+        r->Wr[i] = V(sg * s->cw * 0.6f, Hw + dy - 0.02f, Lb * 0.2f);
+        v3 folded = V(sg * 0.1f, 0.05f, -0.42f), spread = V(sg * 0.75f, 0.42f, -0.12f);
+        r->Ww[i] = add(r->Wr[i], mul(mixv(folded, spread, sp), Hw / 0.8f));
+    }
+    // body pitch (leap) & roll
+    float bp = q[12] * (1 - lie), br = q[15];
+    if (fabsf(bp) > 1e-4f || fabsf(br) > 1e-4f) {
+        v3 C = V(0, Hw * 0.6f + dy, 0);
+#define BX(v) { v3 _q = sub(v, C); _q = rotX(_q, -bp); _q = rotZ(_q, br); v = add(_q, C); }
+        BX(r->chest); BX(r->belly); BX(r->rump); BX(r->withers); BX(r->N0); BX(r->Hc); BX(r->T0); BX(r->T1); BX(r->T2); BX(r->T3);
+        for (int i = 0; i < 2; i++) { BX(r->S[i]); BX(r->E[i]); BX(r->W[i]); BX(r->P[i]); BX(r->H[i]); BX(r->K[i]); BX(r->X[i]); BX(r->R[i]); BX(r->Wr[i]); BX(r->Ww[i]); }
+#undef BX
+    }
+}
+static inline v3 headLocal(const dogRig *r, v3 p) { v3 h = sub(p, r->Hc); h = rotY(h, -r->hyaw); h = rotX(h, r->hpitch); return h; }
+static _Thread_local int gShadow = 0;
+static float furDisp(const dogStyle *s, v3 p, float d, float legness) {
+    if (gShadow) return d;
+    if (s->coat == 0) return d;
+    if (d > s->fur * 2.0f + 0.006f) return d;
+    if (s->coat == 2) {
+        v3 a1 = V(p.x * 70.0f, p.y * 14.0f, p.z * 70.0f), a2 = V(p.x * 70.0f, p.y * 50.0f, p.z * 16.0f);
+        float n1 = vnoise(a1) * 0.7f + vnoise(mul(a1, 2.3f)) * 0.3f, n2_ = vnoise(a2) * 0.7f + vnoise(mul(a2, 2.3f)) * 0.3f;
+        return d - s->fur * mixf(n2_, n1, legness);
+    }
+    if (s->coat == 3) {
+        v3 a1 = V(p.x * 70.0f, p.y * 18.0f, p.z * 70.0f), a2 = V(p.x * 45.0f, p.y * 40.0f, p.z * 16.0f);
+        float clump = vnoise(V(p.x * 11.0f, p.y * 11.0f, p.z * 7.0f));
+        float n = clump * 0.65f + mixf(vnoise(a2), vnoise(a1), legness) * 0.35f;
+        return d - s->fur * n;
+    }
+    return d;
+}
+static hit sdDog(v3 p, const dogStyle *s, const dogRig *r, const float *q) {
+    hit h = {1e9f, M_NONE};
+    // ---- torso
+    float d = sdEll(sub(p, r->chest), r->rc);
+    d = smin(d, sdEll(sub(p, r->belly), r->rb), 0.06f);
+    d = smin(d, sdEll(sub(p, r->rump), r->rr), 0.06f);
+    d = smin(d, sdEll(sub(p, r->withers), V(s->cw * 0.55f, s->Hw * 0.07f, s->Lb * 0.14f)), 0.05f);
+    // shoulder blades & thighs (muscle masses)
+    for (int i = 0; i < 2; i++) {
+        d = smin(d, sdEll(sub(p, mixv(r->S[i], r->withers, 0.35f)), V(s->cw * 0.35f, s->cd * s->Hw * 0.35f, s->Lb * 0.12f)), 0.04f);
+        v3 tc = mixv(r->H[i], r->K[i], 0.4f);
+        d = smin(d, sdEll(sub(p, tc), V(s->cw * 0.42f, s->cd * s->Hw * 0.42f, s->Lb * 0.16f)), 0.04f);
+    }
+    // ribs hint when thin (old Argos)
+    if (q[19] > 0.01f) d += q[19] * 0.004f * sstep(0.0f, 0.5f, sinf((p.z - r->chest.z) * 90.0f)) * sstep(r->rc.x * 0.6f, r->rc.x, fabsf(p.x));
+    // neck
+    v3 nEnd = add(r->Hc, mul(norm(sub(r->N0, r->Hc)), s->headL * 0.35f));
+    float nd = sdRoundCone(p, r->N0, nEnd, s->neckR * (s->coat == 3 ? 1.5f : 1.25f), s->neckR * 0.8f);
+    d = smin(d, nd, 0.05f);
+    if (s->coat == 3) d = smin(d, sdEll(sub(p, mixv(r->N0, r->Hc, 0.35f)), V(s->cw * 1.05f, s->neckR * 1.6f, s->neckR * 1.5f)), 0.06f);
+    float torso = d;
+    // ---- legs
+    float dl = 1e9f;
+    for (int i = 0; i < 2; i++) {
+        float lr = s->legR;
+        float f = sdRoundCone(p, r->S[i], r->E[i], lr * 1.7f, lr * 1.15f);
+        f = smin(f, sdRoundCone(p, r->E[i], r->W[i], lr * 1.1f, lr * 0.82f), 0.015f);
+        f = smin(f, sdRoundCone(p, r->W[i], r->P[i], lr * 0.85f, lr * 0.8f), 0.012f);
+        f = smin(f, sdEll(sub(p, add(r->P[i], V(0, -lr * 0.25f, lr * 0.5f))), V(lr * 1.15f, lr * 0.75f, lr * 1.45f)), 0.015f);
+        dl = fminf(dl, f);
+        float g = sdRoundCone(p, r->H[i], r->K[i], lr * 2.0f, lr * 1.2f);
+        g = smin(g, sdRoundCone(p, r->K[i], r->X[i], lr * 1.15f, lr * 0.75f), 0.015f);
+        g = smin(g, sdRoundCone(p, r->X[i], r->R[i], lr * 0.8f, lr * 0.78f), 0.01f);
+        g = smin(g, sdEll(sub(p, add(r->R[i], V(0, -lr * 0.25f, lr * 0.5f))), V(lr * 1.1f, lr * 0.75f, lr * 1.4f)), 0.015f);
+        dl = fminf(dl, g);
+    }
+    d = smin(d, dl, 0.035f);
+    // ---- tail
+    float dt = sdRoundCone(p, r->T0, r->T1, s->tailR * 1.25f, s->tailR);
+    dt = smin(dt, sdRoundCone(p, r->T1, r->T2, s->tailR, s->tailR * 0.8f), 0.015f);
+    dt = smin(dt, sdRoundCone(p, r->T2, r->T3, s->tailR * 0.8f, s->tailR * 0.3f), 0.015f);
+    if (s->coat == 4) dt -= 0.025f * sstep(0.0f, -0.05f, p.y - mixf(r->T1.y, r->T3.y, 0.5f)) * 0.0f;
+    d = smin(d, dt, 0.025f);
+    float legness = sstep(r->chestBot + 0.03f, r->chestBot - 0.06f, p.y);
+    d = furDisp(s, p, d, legness);
+    // ---- head
+    v3 hp = headLocal(r, p);
+    float hL = s->headL, hW = s->headW;
+    if (len(hp) - (hL + s->muzL + s->earS + 0.05f) < 0.05f) {
+        float dh = sdEll(hp, V(hW, hW * 0.92f, hL * 0.55f));
+        dh = smin(dh, sdEll(sub(hp, V(0, hW * 0.25f, -hL * 0.25f)), V(hW * 0.75f, hW * 0.6f, hL * 0.35f)), 0.03f);  // occiput
+        for (int i = 0; i < 2; i++) { float sg = i ? 1.f : -1.f; // brows & cheeks
+            dh = smin(dh, sdEll(sub(hp, V(sg * hW * 0.42f, hW * 0.5f, hL * 0.38f)), V(hW * 0.28f, hW * 0.12f, hW * 0.22f)), 0.015f);
+            dh = smin(dh, sdEll(sub(hp, V(sg * hW * 0.45f, -hW * 0.35f, hL * 0.1f)), V(hW * 0.36f, hW * 0.38f, hL * 0.3f)), 0.025f);
+        }
+        v3 mA = V(0, -hW * 0.25f, hL * 0.3f), mB = V(0, -hW * 0.32f, hL * 0.32f + s->muzL);
+        dh = smin(dh, sdRoundCone(hp, mA, mB, s->muzR * 1.0f, s->muzR * 0.72f), 0.02f);
+        float jo = q[5];
+        v3 jA = V(0, -hW * 0.55f, hL * 0.2f), jB = V(0, -hW * 0.45f - s->muzR * 0.55f - jo * hL * 0.25f, hL * 0.32f + s->muzL * 0.85f - jo * 0.01f);
+        dh = smin(dh, sdRoundCone(hp, jA, jB, s->muzR * 0.75f, s->muzR * 0.45f), 0.015f);
+        if (jo > 0.02f) {
+            float dm = sdEll(sub(hp, V(0, -hW * 0.42f - s->muzR * 0.5f - jo * 0.015f, hL * 0.32f + s->muzL * 0.55f)), V(s->muzR * 0.9f, 0.004f + jo * 0.025f, s->muzL * 0.55f));
+            dh = fmaxf(dh, -dm);
+        }
+        // eye sockets
+        float eR = hW * 0.22f * s->eyeS;
+        for (int i = 0; i < 2; i++) { float sg = i ? 1.f : -1.f;
+            v3 ec = V(sg * hW * 0.5f, hW * 0.18f, hL * 0.47f);
+            dh = fmaxf(dh, -sdSph(sub(hp, add(ec, V(0, 0, eR * 0.25f))), eR * 0.9f));
+        }
+        // ears
+        for (int i = 0; i < 2; i++) {
+            float sg = i ? 1.f : -1.f;
+            v3 e = sub(hp, V(sg * hW * 0.55f, hW * 0.7f, -hL * 0.12f)); e.x *= sg;
+            float es = s->earS, de;
+            if (s->earT == 0) {
+                e = rotX(e, q[9] * 1.1f); e = rotZ(e, 0.32f);
+                float tt = clampf(e.y / (es * 1.25f), 0, 1);
+                float ew = es * 0.42f * (1.0f - 0.85f * tt);
+                de = sdEll(sub(e, V(0, es * 0.6f, 0)), V(fmaxf(ew, es * 0.08f), es * 0.66f, es * 0.1f));
+                de = fmaxf(de, -sdEll(sub(e, V(0, es * 0.6f, es * 0.06f)), V(fmaxf(ew * 0.7f, 0.002f), es * 0.52f, es * 0.055f)));
+            } else if (s->earT == 1) {
+                e = rotX(e, 0.45f + q[9] * 0.5f); e = rotZ(e, 1.0f);
+                de = sdEll(sub(e, V(0, es * 0.3f, 0)), V(es * 0.5f, es * 0.42f, es * 0.12f));
+            } else {
+                e = rotX(e, -0.15f + q[9] * 0.7f); e = rotZ(e, -0.2f);
+                de = sdEll(sub(e, V(es * 0.22f, -es * 0.42f, 0.0f)), V(es * 0.14f, es * 0.7f, es * 0.42f));
+                if (s->coat == 4) de -= 0.004f * vnoise(V(e.x * 40.0f, e.y * 120.0f, e.z * 40.0f));
+            }
+            dh = smin(dh, de, 0.012f);
+        }
+        { float fd = furDisp(s, hp, dh, 0); dh = mixf(dh, fd, 0.5f); }
+        d = smin(d, dh, 0.035f);
+        for (int i = 0; i < 2; i++) { float sg = i ? 1.f : -1.f;
+            v3 ec = V(sg * hW * 0.5f, hW * 0.18f, hL * 0.47f);
+            float op = clampf(q[10], 0.0f, 1.0f);
+            float de = sdSph(sub(hp, ec), eR * 0.98f);
+            // eyelids: when closing, cover eye with fur-coloured lid
+            if (op < 0.98f) {
+                float lid = fmaxf(sdSph(sub(hp, ec), eR * 0.88f), (hp.y - ec.y) - eR * (2.0f * op - 1.0f));
+                U(&h, lid, M_FUR);
+            }
+            U(&h, de, M_EYE);
+        }
+        U(&h, sdEll(sub(hp, add(mB, V(0, s->muzR * 0.3f, s->muzR * 0.7f))), V(s->muzR * 0.62f, s->muzR * 0.42f, s->muzR * 0.38f)), M_NOSE);
+        if (q[6] > 0.01f) {
+            float t = q[6];
+            v3 tA = V(0, -hW * 0.5f, hL * 0.32f + s->muzL * 0.55f);
+            v3 tB = V(0, -hW * 0.62f - 0.06f * t * s->Hw, hL * 0.32f + s->muzL + 0.05f * t * s->Hw);
+            float dtg = sdRoundCone(V(hp.x, (hp.y - tA.y) * 2.0f + tA.y, hp.z), tA, tB, s->muzR * 0.55f, s->muzR * 0.55f) / 2.0f;
+            U(&h, dtg, M_TONGUE);
+        }
+    }
+    // ---- wings: layered eagle wings (primaries, secondaries, coverts)
+    if (s->wings) {
+        for (int i = 0; i < 2; i++) {
+            float sg = i ? 1.f : -1.f;
+            v3 A = r->Wr[i], Bw = r->Ww[i];
+            float sc = s->Hw / 0.8f;
+            if (sdCap(p, A, Bw, 0.75f * sc) > 0.05f) continue;
+            float sp = q[11];
+            v3 dir = norm(sub(Bw, A));
+            v3 back = norm(mixv(V(0, -0.05f, -1.0f), V(sg * 0.25f, -0.35f, -0.9f), sp));
+            float dw = sdRoundCone(p, A, Bw, 0.05f * sc, 0.03f * sc);
+            // coverts mass
+            v3 cvc = add(A, add(mul(sub(Bw, A), 0.45f), mul(back, 0.1f * sc)));
+            dw = smin(dw, sdEll(sub(p, cvc), V(0.11f * sc, 0.04f * sc, 0.17f * sc)), 0.04f);
+            for (int layer = 0; layer < 2; layer++) {
+                int nf = layer == 0 ? 10 : 8;
+                for (int f = 0; f < nf; f++) {
+                    float fa = (float)f / (nf - 1);
+                    v3 base = add(A, mul(sub(Bw, A), 0.25f + 0.75f * fa));
+                    float fan = (fa - 0.4f) * (0.35f + 0.9f * sp);
+                    v3 fd = norm(add(back, add(mul(dir, fan), V(0, layer == 0 ? -0.05f : 0.03f, 0))));
+                    float fl = (layer == 0 ? (0.26f + 0.24f * fa) : 0.18f + 0.08f * fa) * sc * (1.0f + 0.15f * sp);
+                    v3 c = add(base, mul(fd, fl * 0.5f));
+                    v3 upv = norm(cross(fd, dir)); if (dot(upv, V(0, 1, 0)) < 0) upv = mul(upv, -1);
+                    v3 sdv = cross(upv, fd);
+                    v3 l = sub(p, c); v3 ll = V(dot(l, sdv), dot(l, upv) - (layer == 0 ? -0.004f : 0.012f) * sc, dot(l, fd));
+                    float tip = sstep(-fl * 0.1f, fl * 0.5f, ll.z);
+                    float wdt = 0.045f * sc * (1.0f - 0.55f * tip);
+                    dw = fminf(dw, sdEll(ll, V(wdt, 0.007f * sc, fl * 0.5f)));
+                }
+            }
+            U(&h, dw * 0.85f, M_FEATHER);
+        }
+    }
+    (void)torso;
+    U(&h, d * (s->coat >= 2 ? 0.75f : 0.9f), M_FUR);
+    return h;
+}
+
+// =====================================================================================
+//                                     PEOPLE (toon)
+// =====================================================================================
+// q: 0 R-shoulder pitch 1 R-elbow 2 L-shoulder 3 L-elbow 4 leg swing 5 eyes 6 mouth 7 lean 8 held (0 none 1 sword 2 staff 3 hammer 4 vajra)
+//    9 held angle 10 head turn 11 brow 12 R-abduct 13 L-abduct 14 kneel 15 head tilt down
+typedef struct { v3 skin, beard, hair, cloth, cloth2, boot; int hat; float beardLen; int robe; float bulk; } charStyle;
+static charStyle CS[16];
+static void initChars(void) {
+    // 0 Llywelyn prince
+    CS[0] = (charStyle){V(0.86f, 0.6f, 0.45f), V(0.32f, 0.18f, 0.07f), V(0.34f, 0.19f, 0.08f), V(0.08f, 0.28f, 0.1f), V(0.6f, 0.06f, 0.05f), V(0.25f, 0.15f, 0.08f), 1, 0.16f, 0, 1.0f};
+    // 1 Odysseus beggar
+    CS[1] = (charStyle){V(0.8f, 0.55f, 0.4f), V(0.55f, 0.52f, 0.48f), V(0.45f, 0.42f, 0.4f), V(0.33f, 0.26f, 0.18f), V(0.25f, 0.2f, 0.14f), V(0.2f, 0.14f, 0.1f), 6, 0.35f, 1, 1.0f};
+    // 2 Amirani (giant, chained)
+    CS[2] = (charStyle){V(0.82f, 0.56f, 0.4f), V(0.08f, 0.06f, 0.05f), V(0.07f, 0.05f, 0.04f), V(0.35f, 0.22f, 0.12f), V(0.5f, 0.12f, 0.06f), V(0.2f, 0.12f, 0.07f), 7, 0.4f, 0, 1.25f};
+    // 3 Yudhishthira
+    CS[3] = (charStyle){V(0.62f, 0.4f, 0.26f), V(0.06f, 0.05f, 0.04f), V(0.05f, 0.04f, 0.035f), V(0.95f, 0.9f, 0.82f), V(0.95f, 0.55f, 0.1f), V(0.5f, 0.35f, 0.2f), 5, 0.14f, 1, 1.0f};
+    // 4 Indra
+    CS[4] = (charStyle){V(0.7f, 0.46f, 0.3f), V(0.05f, 0.04f, 0.03f), V(0.05f, 0.04f, 0.035f), V(0.85f, 0.6f, 0.12f), V(0.75f, 0.12f, 0.08f), V(0.6f, 0.45f, 0.1f), 8, 0.1f, 1, 1.1f};
+    // 5 Aztec soul (glow)
+    CS[5] = (charStyle){V(0.55f, 0.36f, 0.24f), V(0.05f, 0.04f, 0.03f), V(0.03f, 0.025f, 0.02f), V(0.85f, 0.8f, 0.7f), V(0.7f, 0.2f, 0.1f), V(0.3f, 0.2f, 0.1f), 0, 0.0f, 1, 1.0f};
+    // 6 blacksmith
+    CS[6] = (charStyle){V(0.8f, 0.55f, 0.4f), V(0.15f, 0.1f, 0.06f), V(0.12f, 0.08f, 0.05f), V(0.25f, 0.18f, 0.12f), V(0.15f, 0.1f, 0.07f), V(0.15f, 0.1f, 0.07f), 0, 0.3f, 0, 1.1f};
+    // 7 Dharma (glowing)
+    CS[7] = (charStyle){V(0.75f, 0.55f, 0.35f), V(0.9f, 0.85f, 0.7f), V(0.9f, 0.85f, 0.7f), V(1.0f, 0.92f, 0.7f), V(1.0f, 0.75f, 0.3f), V(1.0f, 0.8f, 0.4f), 5, 0.3f, 1, 1.05f};
+    // 8 young Odysseus (hero)
+    CS[8] = (charStyle){V(0.82f, 0.56f, 0.4f), V(0.25f, 0.15f, 0.07f), V(0.27f, 0.16f, 0.07f), V(0.55f, 0.1f, 0.08f), V(0.85f, 0.65f, 0.2f), V(0.3f, 0.2f, 0.1f), 0, 0.2f, 0, 1.0f};
+    CS[9] = CS[0];
+    CS[10] = (charStyle){V(0.85f, 0.6f, 0.48f), V(0.82f, 0.82f, 0.86f), V(0.8f, 0.8f, 0.85f), V(0.4f, 0.08f, 0.5f), V(0.95f, 0.65f, 0.08f), V(0.3f, 0.15f, 0.08f), 1, 0.5f, 1, 1.3f};
+    CS[11] = (charStyle){V(0.9f, 0.68f, 0.55f), V(0.2f, 0.1f, 0.05f), V(0.25f, 0.12f, 0.05f), V(0.05f, 0.6f, 0.62f), V(0.95f, 0.7f, 0.1f), V(0.5f, 0.3f, 0.15f), 7, 0.0f, 1, 0.95f};
+    CS[12] = (charStyle){V(0.85f, 0.6f, 0.4f), V(0.08f, 0.06f, 0.05f), V(0.08f, 0.06f, 0.05f), V(1.0f, 0.75f, 0.1f), V(0.9f, 0.1f, 0.12f), V(0.9f, 0.7f, 0.1f), 8, 0.08f, 1, 1.1f};
+    CS[13] = (charStyle){V(0.08f, 0.24f, 0.85f), V(0.05f, 0.05f, 0.1f), V(0.03f, 0.03f, 0.06f), V(1.0f, 0.78f, 0.05f), V(0.95f, 0.35f, 0.05f), V(1.0f, 0.75f, 0.1f), 8, 0.0f, 1, 1.05f};
+    CS[14] = (charStyle){V(0.7f, 0.48f, 0.32f), V(0.1f, 0.07f, 0.05f), V(0.08f, 0.06f, 0.04f), V(0.9f, 0.2f, 0.12f), V(0.85f, 0.15f, 0.1f), V(0.35f, 0.22f, 0.12f), 0, 0.0f, 0, 1.0f};
+    CS[15] = CS[14]; CS[15].cloth = V(1.0f, 0.75f, 0.08f); CS[15].cloth2 = V(0.1f, 0.4f, 0.9f); CS[15].hat = 7; CS[15].robe = 1;
+}
+static hit sdCharacter(v3 p, const float *q, int id) {
+    hit h = {1e9f, M_NONE};
+    const charStyle *c = &CS[id];
+    float bk = c->bulk;
+    float kneel = q[14];
+    float hipY = 0.75f * (1 - 0.45f * kneel);
+    // legs / robe
+    if (c->robe) {
+        float sk = sdRoundCone(p, V(0, hipY + 0.05f, 0), V(0, 0.08f, 0.0f), 0.27f * bk, 0.36f * bk);
+        sk = fmaxf(sk, -p.y + 0.06f);
+        U(&h, sk, M_CLOTH);
+        float sw = q[4];
+        for (int s = -1; s <= 1; s += 2) { float a = sw * s; U(&h, sdBox(sub(p, V(0.12f * s, 0.05f, 0.05f + sinf(a) * 0.2f)), V(0.08f, 0.05f, 0.13f), 0.04f), M_BOOT); }
+    } else {
+        float sw = q[4];
+        for (int s = -1; s <= 1; s += 2) {
+            float a = sw * s;
+            v3 hip = V(0.13f * s * bk, hipY, 0);
+            v3 knee, foot;
+            if (kneel > 0.01f) { knee = V(0.15f * s * bk, 0.12f, 0.28f * kneel); foot = V(0.15f * s * bk, 0.08f, -0.25f * kneel); }
+            else { knee = add(hip, V(0, -cosf(a) * hipY * 0.45f, sinf(a) * hipY * 0.45f)); foot = add(hip, V(0, -cosf(a) * hipY * 0.9f, sinf(a) * hipY * 0.9f)); }
+            U(&h, fminf(sdCap(p, hip, knee, 0.1f * bk), sdCap(p, knee, foot, 0.09f * bk)), M_CLOTH);
+            U(&h, sdBox(sub(p, add(foot, V(0, -0.02f, 0.05f))), V(0.08f, 0.05f, 0.13f), 0.04f), M_BOOT);
+        }
+    }
+    v3 u = sub(p, V(0, hipY, 0)); u = rotX(u, -q[7]); u = add(u, V(0, hipY, 0));
+    float tY = hipY;
+    U(&h, sdRoundCone(u, V(0, tY, 0), V(0, tY + 0.55f, 0), 0.27f * bk, 0.31f * bk), id == 13 ? M_SKIN : M_CLOTH);
+    U(&h, sdTorus(sub(u, V(0, tY + 0.05f, 0)), 0.27f * bk, 0.04f), M_CLOTH2);
+    if (id == 3 || id == 7 || id == 13) { // sash across chest (angavastra)
+        v3 a = rotZ(sub(u, V(0, tY + 0.3f, 0)), 0.6f);
+        U(&h, fmaxf(sdTorus(rotX(a, 1.5708f), 0.3f * bk, 0.035f), -1.0f), M_CLOTH2);
+    }
+    if (id == 4 || id == 12) { // gold breastplate
+        U(&h, sdEll(sub(u, V(0, tY + 0.35f, 0.08f)), V(0.3f * bk, 0.25f, 0.26f)), M_GOLD);
+    }
+    if (id == 0 || id == 8) { // cape
+        v3 cp = sub(u, V(0, tY + 0.2f, -0.28f * bk));
+        float cw = 0.3f + 0.1f * clampf(-cp.y, 0, 1);
+        U(&h, fmaxf(sdBox(cp, V(cw, 0.55f, 0.015f), 0.01f), cp.y - 0.42f), M_CLOTH2);
+    }
+    if (id == 1) { // ragged cloak
+        v3 cp = sub(u, V(0, tY + 0.15f, -0.05f));
+        float rag = gShadow ? 0.0f : 0.04f * vnoise(V(p.x * 12.0f, p.y * 3.0f, p.z * 12.0f));
+        U(&h, fmaxf(sdRoundCone(cp, V(0, 0.45f, 0), V(0, -0.6f, 0), 0.3f, 0.42f) - rag, -(cp.y + 0.55f + rag * 4.0f)) * 0.6f, M_CLOTH2);
+    }
+    if (id == 6) U(&h, sdBox(sub(u, V(0, tY + 0.05f, 0.29f)), V(0.2f, 0.32f, 0.015f), 0.01f), M_BOOT); // apron
+    // head
+    v3 hc = V(0, tY + 0.92f, 0);
+    v3 hp = sub(u, hc); hp = rotY(hp, -q[10]); hp = rotX(hp, -q[15]);
+    float hr = 0.34f;
+    if (len(sub(hp, V(0, 0.1f, 0))) - 0.85f < h.d) {
+        U(&h, sdSph(hp, hr), M_SKIN);
+        U(&h, sdSph(sub(V(fabsf(hp.x), hp.y, hp.z), V(0.33f, -0.02f, 0)), 0.07f), M_SKIN);
+        U(&h, sdSph(sub(hp, V(0, -0.03f, 0.33f)), 0.06f), M_SKIN);
+        float op = clampf(q[5], 0.06f, 1.0f);
+        for (int s = -1; s <= 1; s += 2) {
+            v3 e = sub(hp, V(0.12f * s, 0.07f, 0.29f));
+            U(&h, sdEll(e, V(0.055f, 0.075f * op, 0.04f)), M_EYE);
+            if (op > 0.4f) U(&h, sdSph(sub(e, V(0.018f, 0.025f, 0.035f)), 0.016f), M_WHITE);
+            float ang = q[11] * 0.5f * s;
+            v3 b = rotZ(sub(hp, V(0.12f * s, 0.17f, 0.3f)), ang);
+            U(&h, sdCap(b, V(-0.06f, 0, 0), V(0.06f, 0, 0), 0.022f), M_HAIR);
+        }
+        float mo = q[6];
+        float bl = c->beardLen;
+        if (bl > 0.01f) {
+            v3 bp = sub(hp, V(0, -0.2f - bl * 0.35f, 0.17f));
+            float db = sdEll(bp, V(0.27f, 0.17f + bl * 0.45f, 0.18f));
+            db = fmaxf(db, hp.y + 0.02f);
+            db = fminf(db, sdEll(sub(V(fabsf(hp.x), hp.y, hp.z), V(0.1f, -0.08f, 0.31f)), V(0.09f, 0.03f, 0.03f)));
+            if (mo > 0.02f) db = fmaxf(db, -sdEll(sub(hp, V(0, -0.17f, 0.31f)), V(0.08f, 0.02f + 0.08f * mo, 0.12f)));
+            if (id == 2 && !gShadow) db -= 0.03f * vnoise(mul(hp, 18.0f));
+            U(&h, db, M_BEARD);
+        }
+        if (mo > 0.02f) U(&h, sdEll(sub(hp, V(0, -0.17f, 0.25f)), V(0.07f, 0.015f + 0.07f * mo, 0.06f)), M_MOUTH);
+        float dhair = fmaxf(sdSph(sub(hp, V(0, 0.03f, -0.03f)), hr + 0.03f), -(hp.y - 0.05f));
+        dhair = fmaxf(dhair, hp.z - 0.12f + 0.3f * fmaxf(hp.y - 0.2f, 0));
+        if (c->hat == 1) { // circlet
+            U(&h, dhair, M_HAIR);
+            v3 cr = sub(hp, V(0, 0.22f, -0.01f)); float r = len2(cr.x, cr.z);
+            float dc = len2(fmaxf(fabsf(r - 0.3f) - 0.015f, 0), fmaxf(fabsf(cr.y) - 0.03f, 0)) - 0.006f;
+            U(&h, dc, M_GOLD);
+        } else if (c->hat == 5 || c->hat == 8) { // Indian mukut crown
+            U(&h, dhair, M_HAIR);
+            v3 cr = sub(hp, V(0, 0.2f, -0.02f));
+            float tall = c->hat == 8 ? 0.42f : 0.3f;
+            float dc = sdRoundCone(cr, V(0, 0, 0), V(0, tall, 0), 0.3f, 0.1f);
+            dc = fmaxf(dc, -cr.y);
+            dc = fminf(dc, sdSph(sub(cr, V(0, tall + 0.05f, 0)), 0.07f));
+            float a = atan2f(cr.z, cr.x);
+            dc -= 0.012f * fmaxf(0, sinf(a * 10.0f)) * sstep(0.0f, 0.1f, cr.y);
+            U(&h, dc, M_GOLD);
+            U(&h, sdSph(sub(cr, V(0, 0.1f, 0.28f)), 0.04f), M_GEM);
+            // earrings
+            U(&h, sdTorus(rotZ(sub(V(fabsf(hp.x), hp.y, hp.z), V(0.36f, -0.12f, 0)), 1.5708f), 0.04f, 0.012f), M_GOLD);
+        } else if (c->hat == 6) { // hood
+            float hood = fmaxf(sdSph(sub(hp, V(0, 0.05f, -0.04f)), hr + 0.06f), hp.z - 0.2f + 0.25f * fmaxf(hp.y, 0));
+            hood = fmaxf(hood, -sdSph(sub(hp, V(0, 0.0f, 0.1f)), hr - 0.02f));
+            U(&h, hood, M_CLOTH2);
+            U(&h, dhair, M_HAIR);
+        } else if (c->hat == 7) { // wild long hair
+            float wh = fmaxf(sdSph(sub(hp, V(0, 0.02f, -0.08f)), hr + 0.09f), hp.z - 0.1f);
+            wh = fminf(wh, sdRoundCone(hp, V(0, 0.0f, -0.2f), V(0, -0.55f, -0.25f), 0.25f, 0.15f));
+            if (!gShadow) wh -= 0.04f * vnoise(mul(hp, 14.0f));
+            U(&h, wh, M_HAIR);
+        } else U(&h, dhair, M_HAIR);
+    }
+    // arms
+    for (int s = -1; s <= 1; s += 2) {
+        float a = (s < 0) ? q[0] : q[2], bnd = (s < 0) ? q[1] : q[3];
+        v3 S = V(0.38f * s * bk, tY + 0.5f, 0);
+        float abd = 0.15f + (s < 0 ? q[12] : q[13]);
+        v3 d1 = norm(V(abd * s, -cosf(a), sinf(a)));
+        v3 E = add(S, mul(d1, 0.33f));
+        float b = a + bnd;
+        v3 d2 = norm(V((0.08f + (s < 0 ? q[12] : q[13]) * 0.6f) * s, -cosf(b), sinf(b)));
+        v3 Hd = add(E, mul(d2, 0.3f));
+        U(&h, sdCap(u, S, E, 0.095f * bk), ((id == 2 || id == 6 || id >= 12) && id != 14 && id != 15) ? M_SKIN : M_CLOTH);
+        U(&h, sdCap(u, E, Hd, 0.085f * bk), M_SKIN);
+        U(&h, sdSph(sub(u, Hd), 0.1f * bk), M_SKIN);
+        U(&h, sdSph(sub(u, S), 0.13f * bk), (id == 4 || id == 12 || id == 13) ? M_GOLD : M_CLOTH2);
+        if (id == 3 || id == 4 || id == 7 || id == 12 || id == 13) U(&h, sdTorus(rotX(sub(u, add(E, mul(d2, 0.22f))), 0.0f), 0.09f * bk, 0.02f), M_GOLD); // bangles approx
+        int wt = (int)(q[8] + 0.5f);
+        if (s < 0 && wt > 0) {
+            float cc = b + q[9];
+            v3 uu = V(0, -cosf(cc), sinf(cc)), vv = V(0, sinf(cc), cosf(cc));
+            v3 rel = sub(u, Hd); v3 pw = V(rel.x, dot(rel, uu), dot(rel, vv));
+            if (wt == 1) { // sword
+                U(&h, sdBox(sub(pw, V(0, 0.65f, 0)), V(0.035f, 0.55f, 0.008f), 0.003f), M_STEEL);
+                U(&h, sdBox(sub(pw, V(0, 0.1f, 0)), V(0.16f, 0.02f, 0.025f), 0.008f), M_GOLD);
+                U(&h, sdCyl(pw, 0.1f, 0.03f), M_BOOT);
+            } else if (wt == 2) { // staff
+                U(&h, sdCap(pw, V(0, -0.9f, 0), V(0, 0.55f, 0), 0.03f), M_WOOD);
+            } else if (wt == 3) { // smith hammer
+                U(&h, sdCyl(sub(pw, V(0, 0.15f, 0)), 0.22f, 0.025f), M_WOOD);
+                U(&h, sdBox(sub(pw, V(0, 0.4f, 0)), V(0.12f, 0.055f, 0.055f), 0.01f), M_IRON);
+            } else if (wt == 5) { // Kronos' sickle (harpe)
+                U(&h, sdCap(pw, V(0, -0.15f, 0), V(0, 0.75f, 0), 0.03f), M_WOOD);
+                v3 bl = sub(pw, V(0, 0.62f, 0.0f)); float rr = len2(bl.y, bl.z - 0.32f);
+                float sk = fmaxf(fabsf(rr - 0.34f) - 0.045f * sstep(-0.3f, 0.3f, bl.y + 0.0f) - 0.012f, fabsf(bl.x) - 0.015f);
+                sk = fmaxf(sk, -bl.y); U(&h, sk, M_STEEL);
+            } else if (wt == 6) { // clay pot
+                U(&h, sdEll(sub(pw, V(0, 0.18f, 0.0f)), V(0.13f, 0.11f, 0.13f)), PM(P_ROCKB));
+            } else if (wt == 4) { // vajra
+                U(&h, sdCyl(pw, 0.08f, 0.03f), M_GOLD);
+                for (int k = -1; k <= 1; k += 2) U(&h, sdRoundCone(pw, V(0, 0.08f * k, 0), V(0, 0.28f * k, 0), 0.07f, 0.01f), M_GOLD);
+            }
+        }
+    }
+    if (id == 13) { // two rear arms raised: discus (right) + conch (left)
+        for (int s = -1; s <= 1; s += 2) {
+            v3 S = V(0.33f * s * bk, tY + 0.48f, -0.08f);
+            v3 E = add(S, V(0.22f * s, 0.12f, -0.05f));
+            v3 Hd = add(E, V(0.05f * s, 0.28f, 0.0f));
+            U(&h, sdCap(u, S, E, 0.085f * bk), M_SKIN); U(&h, sdCap(u, E, Hd, 0.075f * bk), M_SKIN); U(&h, sdSph(sub(u, Hd), 0.09f * bk), M_SKIN);
+            U(&h, sdTorus(sub(u, add(E, V(0.03f * s, 0.2f, 0))), 0.08f * bk, 0.018f), M_GOLD);
+            v3 ob = sub(u, add(Hd, V(0, 0.22f, 0)));
+            if (s > 0) {
+                v3 dq = rotZ(ob, gtime * 6.0f); float r = len2(dq.x, dq.y);
+                float a = atan2f(dq.y, dq.x); float teeth = 0.02f * fmaxf(0, sinf(a * 16.0f));
+                float dd = fmaxf(fmaxf(r - 0.19f - teeth, 0.08f - r), fabsf(dq.z) - 0.018f);
+                dd = fminf(dd, fmaxf(r - 0.05f, fabsf(dq.z) - 0.03f));
+                U(&h, dd, M_GOLD);
+            } else {
+                v3 cq = rotZ(ob, -0.4f);
+                float dcn = sdRoundCone(cq, V(0, -0.1f, 0), V(0, 0.14f, 0), 0.09f, 0.02f);
+                dcn -= 0.012f * fmaxf(0, sinf(atan2f(cq.z, cq.x) * 3.0f + cq.y * 40.0f));
+                U(&h, dcn, PM(P_CONCH));
+            }
+        }
+    }
+    return h;
+}
+
+// =====================================================================================
+//                                       PROPS
+// =====================================================================================
+// chain from A to B (world-local via obj), link count n, link thickness th, sag
+static hit sdChain(v3 p, v3 A, v3 B, int n, float linkR, float th, float sag) {
+    hit h = {1e9f, M_NONE};
+    v3 ab = sub(B, A); float L = len(ab);
+    // bounding: two capsules along the sagging curve
+    v3 M1 = add(mixv(A, B, 0.25f), V(0, -sag * 0.75f, 0)), M2 = add(mixv(A, B, 0.5f), V(0, -sag, 0)), M3 = add(mixv(A, B, 0.75f), V(0, -sag * 0.75f, 0));
+    float bd = fminf(fminf(sdCap(p, A, M1, 0.0f), sdCap(p, M1, M2, 0.0f)), fminf(sdCap(p, M2, M3, 0.0f), sdCap(p, M3, B, 0.0f))) - (linkR * 1.6f + th + 0.03f * sag + 0.02f);
+    if (bd > 0.05f) { h.d = bd; h.m = M_NONE; return h; }
+    float best = 1e9f;
+    v3 dir = norm(ab);
+    v3 side = norm(cross(dir, V(0, 1, 0))); if (len(cross(dir, V(0, 1, 0))) < 1e-3f) side = V(1, 0, 0);
+    for (int k = 0; k < n; k++) {
+        float t = (k + 0.5f) / n;
+        v3 c = add(mixv(A, B, t), V(0, -sag * 4.0f * t * (1 - t), 0));
+        if (len(sub(p, c)) - (linkR * 1.5f + th) > best) continue;
+        float t2 = (k + 1.5f) / n, t0 = (k - 0.5f) / n;
+        v3 c2 = add(mixv(A, B, t2), V(0, -sag * 4.0f * t2 * (1 - t2), 0)), c0 = add(mixv(A, B, t0), V(0, -sag * 4.0f * t0 * (1 - t0), 0));
+        v3 fd = norm(sub(c2, c0));
+        v3 up = (k & 1) ? side : norm(cross(fd, side));
+        v3 sd = norm(cross(up, fd));
+        v3 l = sub(p, c); v3 ll = V(dot(l, sd), dot(l, up), dot(l, fd));
+        float lz = fmaxf(fabsf(ll.z) - linkR * 0.45f, 0.0f);
+        float dd = len2(len2(ll.x, lz) - linkR, ll.y) - th;
+        best = fminf(best, dd);
+    }
+    h.d = best; h.m = M_IRON; return h;
+}
+static hit sdCradle(v3 p, float tip) {
+    hit h = {1e9f, M_NONE};
+    p = rotZ(sub(p, V(0, 0.0f, 0)), tip);
+    float d = sdBox(sub(p, V(0, 0.32f, 0)), V(0.3f, 0.17f, 0.48f), 0.03f);
+    d = fmaxf(d, -sdBox(sub(p, V(0, 0.42f, 0)), V(0.25f, 0.17f, 0.43f), 0.02f));
+    for (int s = -1; s <= 1; s += 2) { // rockers
+        v3 r = sub(p, V(0, 0.42f, 0.38f * s));
+        d = fminf(d, fmaxf(fabsf(len2(r.x, r.y) - 0.45f) - 0.03f, fmaxf(fabsf(r.z) - 0.025f, r.y + 0.28f)));
+    }
+    U(&h, d, M_WOOD);
+    U(&h, sdEll(sub(p, V(0, 0.38f, 0)), V(0.24f, 0.1f, 0.4f)), M_BLANKET);
+    return h;
+}
+static hit sdBaby(v3 p) {
+    hit h = {1e9f, M_NONE};
+    U(&h, sdEll(p, V(0.13f, 0.1f, 0.22f)), M_BLANKET);
+    U(&h, sdSph(sub(p, V(0, 0.04f, 0.22f)), 0.085f), M_SKIN);
+    return h;
+}
+static hit sdAnvil(v3 p) {
+    hit h = {1e9f, M_NONE};
+    float d = sdBox(sub(p, V(0, 0.62f, 0)), V(0.34f, 0.07f, 0.16f), 0.02f);
+    d = fminf(d, sdBox(sub(p, V(0, 0.42f, 0)), V(0.12f, 0.15f, 0.1f), 0.02f));
+    d = fminf(d, sdBox(sub(p, V(0, 0.15f, 0)), V(0.26f, 0.12f, 0.17f), 0.03f));
+    d = fminf(d, sdRoundCone(p, V(0.33f, 0.64f, 0), V(0.62f, 0.66f, 0), 0.07f, 0.01f));
+    U(&h, d, M_IRON);
+    U(&h, sdBox(sub(p, V(0, -0.15f, 0)), V(0.35f, 0.18f, 0.3f), 0.03f), M_WOOD);
+    return h;
+}
+static hit sdChariot(v3 p) {
+    hit h = {1e9f, M_NONE};
+    float d = sdBox(sub(p, V(0, 0.6f, 0)), V(0.75f, 0.06f, 0.55f), 0.04f);           // floor
+    float wall = sdBox(sub(p, V(0, 0.95f, 0.35f)), V(0.75f, 0.35f, 0.18f), 0.06f);   // front wall
+    wall = fmaxf(wall, -sdBox(sub(p, V(0, 1.05f, 0.25f)), V(0.65f, 0.4f, 0.18f), 0.04f));
+    d = fminf(d, wall);
+    d = fminf(d, sdRoundCone(p, V(0, 0.95f, 0.55f), V(0, 1.55f, 1.35f), 0.07f, 0.03f)); // curled prow
+    U(&h, d, M_GOLD);
+    for (int s = -1; s <= 1; s += 2) {
+        v3 w = sub(p, V(0.82f * s, 0.55f, -0.05f)); v3 wr = V(w.y, w.x, w.z);
+        float dw = sdTorus(V(wr.y, wr.x, wr.z), 0.5f, 0.045f);
+        dw = fminf(dw, sdTorus(V(wr.y * 0.0f + w.x, w.y, w.z), 0.5f, 0.045f));
+        v3 ww = V(w.y, w.x, w.z); // wheel in yz plane: torus axis x
+        dw = len2(len2(w.y, w.z) - 0.5f, w.x) - 0.045f;
+        float a = atan2f(w.z, w.y), sec = 6.2831853f / 8.0f, k = roundf(a / sec), aa = a - k * sec;
+        float rr = len2(w.y, w.z);
+        float spoke = fmaxf(len2(rr * sinf(aa), w.x) - 0.022f, rr - 0.5f);
+        dw = fminf(dw, spoke);
+        dw = fminf(dw, len2(fmaxf(rr - 0.09f, 0), fmaxf(fabsf(w.x) - 0.06f, 0)) - 0.01f);
+        (void)ww;
+        U(&h, dw, M_GOLD);
+    }
+    // canopy poles + roof
+    for (int sx = -1; sx <= 1; sx += 2) for (int sz = -1; sz <= 1; sz += 2) U(&h, sdCap(p, V(0.65f * sx, 0.65f, 0.4f * sz), V(0.65f * sx, 3.1f, 0.4f * sz), 0.03f), M_GOLD);
+    U(&h, fmaxf(sdSph(sub(p, V(0, 2.85f, 0)), 0.95f), -(p.y - 3.1f)), M_CLOTH2);
+    U(&h, sdSph(sub(p, V(0, 4.05f, 0)), 0.09f), M_GOLD);
+    return h;
+}
+static hit sdBundle(v3 p) {
+    hit h = {1e9f, M_NONE};
+    float d = sdEll(sub(p, V(0, 0.45f, 0)), V(0.38f, 0.45f, 0.36f));
+    d = smin(d, sdSph(sub(p, V(0, 0.95f, 0.02f)), 0.2f), 0.08f);
+    if (!gShadow) d -= 0.01f * vnoise(mul(p, 20.0f));
+    U(&h, d, M_BLANKET);
+    for (int k = 0; k < 4; k++) U(&h, sdTorus(sub(p, V(0, 0.2f + k * 0.2f, 0)), 0.36f - 0.06f * (k == 3), 0.018f), M_WOOD);
+    return h;
+}
+static hit sdTorch(v3 p) {
+    hit h = {1e9f, M_NONE};
+    U(&h, sdRoundCone(p, V(0, -0.35f, 0), V(0, 0.05f, 0), 0.025f, 0.05f), M_WOOD);
+    U(&h, sdCyl(sub(p, V(0, 0.02f, 0)), 0.05f, 0.065f), M_IRON);
+    v3 f = sub(p, V(0, 0.16f, 0));
+    float fl = sdRoundCone(f, V(0, -0.06f, 0), V(0.01f * sinf(gtime * 9.0f), 0.16f + 0.03f * sinf(gtime * 13.0f), 0), 0.07f, 0.005f);
+    if (fl < 0.05f && !gShadow) fl -= 0.025f * vnoise(V(f.x * 20.0f, f.y * 12.0f - gtime * 8.0f, f.z * 20.0f));
+    if (!gShadow) U(&h, fl * 0.8f, M_FLAME);
+    return h;
+}
+
+
+// =====================================================================================
+//                         CARTOON OBJECTS (biggest eaters)
+// =====================================================================================
+// 30 baby Hanuman. q: 0 arm reach(0 down..1 forward) 1 leg tuck 2 mouth 3 tail phase 4 eyes 5 head turn 6 belly-pat
+static hit sdHanuman(v3 p, const float *q) {
+    hit h = {1e9f, M_NONE};
+    // tail: rises from lower back, sweeps up behind, curls at the tip
+    {
+        v3 prev = V(0, 0.22f, -0.1f); float best = 1e9f;
+        for (int i = 1; i <= 16; i++) {
+            float s = i / 16.0f;
+            float th = -1.3f + s * 4.6f + 0.2f * sinf(q[3] + s * 3.0f);
+            float r = 0.34f * (1.0f - 0.6f * s);
+            v3 pt = V(0.04f * sinf(s * 4.0f + q[3]), 0.5f + r * sinf(th), -0.22f - r * cosf(th) - 0.1f * s);
+            best = smin(best, sdCap(p, prev, pt, 0.034f - 0.012f * s), 0.015f);
+            prev = pt;
+        }
+        U(&h, best, PM(P_HFUR));
+    }
+    // torso: child-like, upright, slightly pot-bellied
+    U(&h, sdRoundCone(p, V(0, 0.3f, 0), V(0, 0.5f, 0), 0.135f, 0.12f), PM(P_HFUR));
+    U(&h, sdEll(sub(p, V(0, 0.33f, 0.06f)), V(0.1f, 0.11f, 0.08f)), PM(P_HFACE));         // pale belly
+    // sacred thread (janeu) diagonally across the chest
+    { v3 j = rotZ(sub(p, V(0, 0.4f, 0)), 0.75f); U(&h, sdTorus(rotX(j, 1.5708f), 0.14f, 0.009f), PM(P_YELLOW)); }
+    // dhoti + gold belt
+    U(&h, sdRoundCone(p, V(0, 0.27f, 0), V(0, 0.17f, 0.0f), 0.138f, 0.145f), PM(P_RED));
+    U(&h, sdTorus(sub(p, V(0, 0.28f, 0)), 0.138f, 0.018f), M_GOLD);
+    U(&h, sdSph(sub(p, V(0, 0.28f, 0.15f)), 0.025f), M_GEM);
+    // gold necklace with pendant
+    U(&h, sdTorus(rotX(sub(p, V(0, 0.52f, 0.02f)), 0.25f), 0.095f, 0.016f), M_GOLD);
+    U(&h, sdSph(sub(p, V(0, 0.47f, 0.115f)), 0.022f), M_GOLD);
+    // legs
+    for (int s = -1; s <= 1; s += 2) {
+        v3 hip = V(0.075f * s, 0.18f, 0.0f);
+        float tk = q[1];
+        v3 knee = add(hip, V(0.03f * s, -0.12f + 0.1f * tk, 0.04f + 0.08f * tk));
+        v3 foot = add(knee, V(0.0f, -0.11f + 0.06f * tk, -0.02f - 0.1f * tk));
+        U(&h, fminf(sdCap(p, hip, knee, 0.05f), sdCap(p, knee, foot, 0.045f)), PM(P_HFUR));
+        U(&h, sdEll(sub(p, add(foot, V(0, -0.015f, 0.03f))), V(0.045f, 0.028f, 0.065f)), PM(P_HFACE));
+        U(&h, sdTorus(sub(p, add(foot, V(0, 0.03f, 0))), 0.045f, 0.01f), M_GOLD);   // anklet
+    }
+    // arms (q0 reach: 0 down .. 1 straight up)
+    for (int s = -1; s <= 1; s += 2) {
+        v3 S = V(0.15f * s, 0.49f, 0.0f);
+        float a = (s > 0 && q[8] > 0.001f ? q[8] : q[0]) * 3.0f;
+        v3 d = norm(V((0.22f + 0.35f * sstep(1.5f, 2.6f, a)) * s, -cosf(a), sinf(a)));
+        v3 E = add(S, mul(d, 0.17f));
+        v3 Hn = add(E, mul(d, 0.16f));
+        U(&h, fminf(sdCap(p, S, E, 0.042f), sdCap(p, E, Hn, 0.038f)), PM(P_HFUR));
+        U(&h, sdSph(sub(p, Hn), 0.048f), PM(P_HFACE));
+        U(&h, sdSph(sub(p, S), 0.06f), PM(P_HFUR));
+        v3 ar = sub(p, add(S, mul(d, 0.08f)));
+        U(&h, sdCap(ar, mul(d, -0.014f), mul(d, 0.014f), 0.052f), M_GOLD);           // armlet
+        v3 wr = sub(p, add(E, mul(d, 0.11f)));
+        U(&h, sdCap(wr, mul(d, -0.01f), mul(d, 0.01f), 0.046f), M_GOLD);             // bracelet
+    }
+    // head
+    v3 hp = sub(p, V(0, 0.75f, 0)); hp = rotY(hp, -q[5]); hp = rotX(hp, q[7]);
+    if (len(hp) < 0.5f) {
+        U(&h, sdSph(hp, 0.2f), PM(P_HFUR));
+        // face mask: pale, heart-shaped
+        U(&h, sdEll(sub(hp, V(0, 0.0f, 0.1f)), V(0.15f, 0.15f, 0.12f)), PM(P_HFACE));
+        // the famous jaw (hanu): big puffed cheeks + jutting lower jaw
+        for (int s = -1; s <= 1; s += 2) U(&h, sdSph(sub(hp, V(0.075f * s, -0.1f, 0.13f)), 0.085f), PM(P_HFACE));
+        U(&h, sdEll(sub(hp, V(0, -0.15f, 0.16f)), V(0.1f, 0.07f, 0.09f)), PM(P_HFACE));
+        float mo = q[2];
+        if (mo > 0.02f) U(&h, sdEll(sub(hp, V(0, -0.135f, 0.235f)), V(0.045f, 0.008f + 0.04f * mo, 0.035f)), PM(P_DARK));
+        else { v3 sm = sub(hp, V(0, -0.1f, 0.235f)); U(&h, fmaxf(fabsf(len2(sm.x, sm.y) - 0.04f) - 0.006f, fmaxf(sm.y + 0.015f, fabsf(sm.z - 0.0f) - 0.03f)), PM(P_DARK)); }
+        // small nose
+        U(&h, sdEll(sub(hp, V(0, -0.055f, 0.24f)), V(0.018f, 0.011f, 0.012f)), PM(P_DARK));
+        // big expressive eyes: white sclera + dark iris + highlight
+        float op = clampf(q[4], 0.08f, 1.0f);
+        for (int s = -1; s <= 1; s += 2) {
+            v3 e = sub(hp, V(0.065f * s, 0.035f, 0.19f));
+            U(&h, sdEll(e, V(0.04f, 0.048f * op, 0.03f)), PM(P_WHITE));
+            v3 ir = sub(e, V(0.004f * s, 0.008f + 0.018f * q[9], 0.024f - 0.006f * q[9]));
+            U(&h, sdEll(ir, V(0.024f, 0.03f * op, 0.012f)), PM(P_DARK));
+            if (op > 0.4f) U(&h, sdSph(sub(ir, V(0.008f, 0.012f, 0.01f)), 0.008f), PM(P_WHITE));
+            { v3 bp = rotZ(sub(hp, V(0.07f * s, 0.105f, 0.19f)), 0.22f * s); U(&h, sdCap(bp, V(-0.03f, 0, 0), V(0.03f, 0, 0), 0.009f), PM(P_DARK)); }
+            // rounded human-like ears at the sides
+            v3 ea = sub(hp, V(0.2f * s, 0.0f, 0.0f));
+            U(&h, sdEll(ea, V(0.03f, 0.055f, 0.05f)), PM(P_HFACE));
+        }
+        // red U-shaped tilak on the forehead
+        { v3 t = sub(hp, V(0, 0.12f, 0.175f));
+          float u = fmaxf(fabsf(len2(t.x, t.y + 0.03f) - 0.03f) - 0.006f, fabsf(t.z) - 0.02f); u = fmaxf(u, t.y - 0.01f);
+          float l = sdCap(t, V(0, -0.015f, 0), V(0, 0.03f, 0), 0.006f);
+          U(&h, fminf(u, l), PM(P_RED)); }
+        // golden mukut (crown) with a gem
+        { v3 cr = sub(hp, V(0, 0.15f, -0.01f));
+          float dc = sdRoundCone(cr, V(0, 0, 0), V(0, 0.16f, 0), 0.15f, 0.04f);
+          dc = fmaxf(dc, -cr.y);
+          float aa = atan2f(cr.z, cr.x);
+          dc -= 0.01f * fmaxf(0, sinf(aa * 8.0f)) * sstep(0.0f, 0.06f, cr.y);
+          dc = fminf(dc, sdSph(sub(cr, V(0, 0.19f, 0)), 0.035f));
+          U(&h, dc, M_GOLD);
+          U(&h, sdSph(sub(cr, V(0, 0.05f, 0.145f)), 0.025f), M_GEM); }
+        // earrings
+        for (int s = -1; s <= 1; s += 2) U(&h, sdTorus(rotZ(sub(hp, V(0.205f * s, -0.07f, 0.0f)), 1.5708f), 0.025f, 0.007f), M_GOLD);
+    }
+    return h;
+}
+
+// 33 Bakunawa sea dragon. q: 0 rise 0..1, 1 head yaw, 2 head pitch, 3 jaw, 4 wiggle phase, 5 coil radius scale
+static v3 bkPath(float s, const float *q) {
+    float R = 1.4f * (q[5] > 0 ? q[5] : 1.0f) * (1.0f - 0.55f * s);
+    float a = s * 5.0f + q[4] * 0.6f;
+    return V(R * sinf(a), -3.0f + 7.5f * s * q[0], R * cosf(a) - 0.6f * s);
+}
+static hit sdBakunawa(v3 p, const float *q) {
+    hit h = {1e9f, M_NONE};
+    const int N = 22; float bd = 1e9f, bel = 1e9f, fin = 1e9f;
+    v3 prev = bkPath(0, q);
+    for (int i = 1; i <= N; i++) {
+        float s = (float)i / N; v3 cur = bkPath(s, q);
+        float r = 0.42f - 0.14f * s;
+        v3 m = mul(add(prev, cur), 0.5f);
+        if (len(sub(p, m)) < len(sub(cur, prev)) * 0.5f + 1.6f) {
+            bd = smin(bd, sdCap(p, prev, cur, r), 0.08f);
+            v3 tg = norm(sub(cur, prev)); v3 side = norm(cross(tg, V(0, 1, 0))); v3 up = cross(side, tg);
+            bel = fminf(bel, sdCap(p, add(prev, mul(up, -r * 0.45f)), add(cur, mul(up, -r * 0.45f)), r * 0.7f));
+            v3 fc = add(m, mul(up, r * 0.95f)); v3 fl = sub(p, fc);
+            float fd = fmaxf(sdSph(fl, r * 0.55f), fabsf(dot(fl, side)) - 0.025f);
+            fin = fminf(fin, fmaxf(fd, -dot(fl, up)));
+        }
+        prev = cur;
+    }
+    U(&h, bd, PM(P_DRAGON)); U(&h, fin, PM(P_FIN));
+    v3 hc = bkPath(1.0f, q); v3 tg = norm(sub(hc, bkPath(0.95f, q)));
+    float yaw = atan2f(tg.x, tg.z) + q[1], pit = -asinf(clampf(tg.y, -1, 1)) * 0.6f + q[2];
+    v3 hp = rotX(rotY(sub(p, hc), -yaw), pit);
+    if (len(hp) < 2.2f) {
+        float jaw = q[3];
+        float upper = sdRoundCone(hp, V(0, 0.08f, 0.0f), V(0, 0.12f, 0.95f), 0.36f, 0.17f);
+        upper = fmaxf(upper, -(hp.y - 0.02f));
+        v3 lp = rotX(hp, -jaw * 0.7f);
+        float lower = sdRoundCone(lp, V(0, 0.0f, 0.0f), V(0, -0.05f, 0.85f), 0.3f, 0.13f);
+        lower = fmaxf(lower, lp.y - 0.02f);
+        U(&h, fminf(upper, lower), PM(P_DRAGON));
+        U(&h, fmaxf(sdRoundCone(hp, V(0, 0.0f, 0.05f), V(0, 0.0f, 0.85f), 0.3f, 0.12f), fmaxf(-(hp.y - 0.04f), lp.y + 0.02f)), PM(P_MOUTHR));
+        for (int s = -1; s <= 1; s += 2) {
+            U(&h, sdRoundCone(hp, V(0.18f * s, 0.32f, -0.05f), V(0.32f * s, 0.75f, -0.45f), 0.07f, 0.015f), PM(P_DRAGONB));
+            v3 e = sub(hp, V(0.22f * s, 0.27f, 0.32f));
+            U(&h, sdEll(e, V(0.08f, 0.06f, 0.06f)), PM(P_EYEGLOW));
+            U(&h, sdEll(sub(e, V(0.02f * s, 0, 0.05f)), V(0.02f, 0.05f, 0.02f)), PM(P_DARK));
+            v3 wg = sub(hp, V(0.38f * s, 0.05f, -0.35f)); wg = rotZ(wg, -0.6f * s);
+            U(&h, fmaxf(sdEll(wg, V(0.55f, 0.08f, 0.38f)), -wg.y - 0.06f), PM(P_FIN));
+            for (int k = 0; k < 4; k++) U(&h, sdRoundCone(hp, V(0.15f * s * (1.0f - k * 0.18f), 0.04f, 0.28f + k * 0.17f), V(0.15f * s * (1.0f - k * 0.18f), -0.07f, 0.28f + k * 0.17f), 0.025f, 0.004f), PM(P_WHITE));
+        }
+    }
+    return h;
+}
+// 34 glowing moon (radius 1)
+static hit sdMoon(v3 p) { hit h = {1e9f, M_NONE}; U(&h, len(p) - 1.0f, PM(P_MOON)); return h; }
+// 35 Shesha: coiled serpent bed + 5 hooded heads. q0 hood spread
+static hit sdShesha(v3 p, const float *q) {
+    hit h = {1e9f, M_NONE};
+    float bed = 1e9f;
+    for (int k = 0; k < 3; k++) bed = smin(bed, sdTorus(sub(p, V(0, 0.18f + k * 0.26f, 0)), 1.25f - k * 0.12f, 0.17f), 0.05f);
+    bed = fmaxf(bed, -p.y);
+    U(&h, bed, PM(P_SHESHA));
+    v3 a = V(1.1f, 0.6f, 0), b = V(1.45f, 1.6f, 0), c2 = V(1.25f, 2.4f, 0);
+    float nk = smin(sdCap(p, a, b, 0.17f), sdCap(p, b, c2, 0.15f), 0.05f);
+    U(&h, nk, PM(P_SHESHA));
+    U(&h, fmaxf(nk - 0.01f, -(p.x - 1.3f)), PM(P_SHESHAB));
+    float sp = 0.45f + 0.3f * q[0];
+    for (int i = -2; i <= 2; i++) {
+        float ang = i * sp * 0.5f;
+        v3 hcn = add(c2, V(0.62f * sinf(ang) - 0.15f, 0.3f + 0.18f * cosf(ang), 0.05f));
+        v3 hp = rotZ(sub(p, hcn), ang * 0.9f);
+        float hd = sdEll(hp, V(0.22f, 0.36f, 0.08f));
+        U(&h, smin(hd, sdCap(p, c2, hcn, 0.08f), 0.05f), PM(P_HOOD));
+        U(&h, sdEll(sub(hp, V(0, -0.02f, 0.05f)), V(0.13f, 0.26f, 0.05f)), PM(P_SHESHAB));
+        U(&h, sdEll(sub(hp, V(0, 0.33f, 0.07f)), V(0.09f, 0.08f, 0.12f)), PM(P_HOOD));
+        for (int s = -1; s <= 1; s += 2) U(&h, sdSph(sub(hp, V(0.045f * s, 0.36f, 0.18f)), 0.022f), PM(P_EYEGLOW));
+    }
+    return h;
+}
+// 36 bundle: prm 0 = baby god (white cloth), prm 1 = rock wrapped in a blue blanket
+static hit sdBundle2(v3 p, float kind) {
+    hit h = {1e9f, M_NONE};
+    if (kind < 0.5f) {
+        U(&h, sdEll(p, V(0.16f, 0.26f, 0.16f)), PM(P_CLOTHW));
+        U(&h, sdSph(sub(p, V(0, 0.2f, 0.06f)), 0.1f), PM(P_HFACE));
+        for (int s = -1; s <= 1; s += 2) U(&h, sdSph(sub(p, V(0.035f * s, 0.22f, 0.15f)), 0.015f), PM(P_DARK));
+    } else {
+        U(&h, sdEll(p, V(0.17f, 0.27f, 0.17f)), PM(P_BLANKETB));
+        U(&h, sdSph(sub(p, V(0, 0.2f, 0.06f)), 0.11f) + 0.01f * vnoise(mul(p, 30.0f)), PM(P_ROCKG));
+    }
+    return h;
+}
+// 31 cartoon sun (radius 1)
+static hit sdSun(v3 p) {
+    hit h = {1e9f, M_NONE};
+    float a = atan2f(p.y, p.x);
+    float w = 0.025f * sinf(a * 14.0f + gtime * 3.0f) + 0.015f * sinf(a * 23.0f - gtime * 5.0f);
+    U(&h, len(p) - 1.0f - w, PM(P_SUN));
+    return h;
+}
+// 32 puffy cloud (about 2 x 0.8). prm = seed
+static hit sdPuff(v3 p, float seed) {
+    hit h = {1e9f, M_NONE};
+    float d = sdEll(sub(p, V(0, 0.15f, 0)), V(1.0f, 0.28f, 0.5f));
+    for (int i = 0; i < 6; i++) {
+        float r1 = hash3(i, (int)seed, 3), r2 = hash3(i, (int)seed, 7), r3 = hash3(i, (int)seed, 11);
+        v3 c = V(-0.8f + 1.6f * (i + 0.5f * r1) / 6.0f, 0.3f + 0.25f * r2, (r3 - 0.5f) * 0.4f);
+        float r = 0.3f + 0.25f * r2 * (1.0f - fabsf(c.x) * 0.5f);
+        d = smin(d, sdSph(sub(p, c), r), 0.12f);
+    }
+    d = fmaxf(d, -p.y + 0.02f);
+    U(&h, d, PM(P_CLOUD));
+    return h;
+}
+
+// =====================================================================================
+//                                   SCENE / OBJECTS
+// =====================================================================================
+typedef struct { int type; v3 pos; float yaw, pitch, s; float prm; float q[20]; int nq; float bound; v3 bc; dogRig rig; } obj;
+#define MAXOBJ 16
+static obj objs[MAXOBJ]; static int nobj;
+
+static inline v3 toLocal(const obj *o, v3 p) { v3 v = sub(p, o->pos); v = rotY(v, -o->yaw); v = rotX(v, -o->pitch); return mul(v, 1.0f / o->s); }
+
+static hit objSDF(const obj *o, v3 lp) {
+    switch (o->type) {
+        case 20: return sdDog(lp, &DS[(int)o->prm], &o->rig, o->q);
+        case 21: case 27: return sdCharacter(lp, o->q, (int)o->prm);
+        case 22: { int n = (int)o->q[3]; return sdChain(lp, V(0, 0, 0), V(o->q[0], o->q[1], o->q[2]), n < 2 ? 2 : n, o->q[4], o->q[5], o->q[6]); }
+        case 23: return sdCradle(lp, o->prm);
+        case 24: return sdTorch(lp);
+        case 25: return sdAnvil(lp);
+        case 26: return sdChariot(lp);
+        case 28: return sdBaby(lp);
+        case 29: return sdBundle(lp);
+        case 30: return sdHanuman(lp, o->q);
+        case 31: return sdSun(lp);
+        case 32: return sdPuff(lp, o->prm);
+        case 33: return sdBakunawa(lp, o->q);
+        case 34: return sdMoon(lp);
+        case 35: return sdShesha(lp, o->q);
+        case 36: return sdBundle2(lp, o->prm);
+    }
+    hit h = {1e9f, M_NONE}; return h;
+}
+
+// ------------------------------- environments -------------------------------------
+static float terrainH(float x, float z); // forward
+static hit envSDF(v3 p);
+
+static hit mapScene(v3 p, int *which) {
+    hit best = envSDF(p); *which = -1;
+    for (int i = 0; i < nobj; i++) {
+        obj *o = &objs[i];
+        v3 lp = toLocal(o, p);
+        float bl = len(sub(lp, o->bc)) - o->bound;
+        if (bl > 0.1f) { float dd = bl * o->s; if (dd < best.d) { best.d = dd; best.m = M_NONE; *which = -2; } continue; }
+        hit h = objSDF(o, lp);
+        h.d *= o->s;
+        if (h.d < best.d) { best = h; *which = i; }
+    }
+    return best;
+}
+
+// ---------- environment library ----------
+// scene ids: 1 Gelert chamber, 2 Ithaca courtyard, 3 underworld river, 4 cave mouth (Qitmir), 5 Caucasus peak, 6 Himalaya ridge, 7 heaven gate, 8 forge, 9 tomb, 0 test ground
+static float stoneWall(v3 p, float base) { // brick displacement
+    float row = floorf(p.y / 0.28f);
+    float off = fmodf(row, 2.0f) * 0.25f;
+    float bx = fabsf(fmodf(fabsf(p.x + p.z + off), 0.5f) - 0.25f), by = fabsf(fmodf(p.y, 0.28f) - 0.14f);
+    float mortar = sstep(0.225f, 0.245f, bx) + sstep(0.12f, 0.135f, by);
+    return base + 0.012f * clampf(mortar, 0, 1) - 0.006f * vnoise(mul(p, 9.0f));
+}
+static float terrainH(float x, float z) {
+    switch (scene) {
+        case 5: { // Caucasus peak: summit plateau near origin, falls away
+            float r = len2(x, z);
+            float h = -0.35f * r * r * 0.18f - 0.25f * fmaxf(r - 2.5f, 0) * 1.2f;
+            h += 0.5f * (fbm2(x * 0.35f, z * 0.35f) - 0.5f) + 0.12f * (n2(x * 2.0f, z * 2.0f) - 0.5f);
+            return h;
+        }
+        case 6: { // Himalaya ridge path: ridge along z, slope up toward -z
+            float h = -0.18f * z - 0.6f * fabsf(x) * fabsf(x) * 0.25f;
+            h += 0.35f * (fbm2(x * 0.4f, z * 0.4f) - 0.5f);
+            float path = sstep(0.9f, 0.0f, fabsf(x + 0.2f * sinf(z * 0.3f)));
+            h -= 0.05f * path;
+            return h;
+        }
+        case 2: return 0.03f * (fbm2(x * 1.5f, z * 1.5f) - 0.5f);
+        case 4: return 0.06f * (fbm2(x * 0.8f, z * 0.8f) - 0.5f) + 0.04f * sstep(0.5f, 4.0f, z) * z * 0.2f;
+        default: return 0.0f;
+    }
+}
+static hit envSDF(v3 p) {
+    hit h = {1e9f, M_NONE};
+    switch (scene) {
+    case 0: U(&h, p.y, M_DIRT); break;
+    case 11: { // Greek mountain peak at dusk (Kronos)
+        float r = len2(p.x, p.z + 1.0f);
+        float g = -0.35f * powf(fmaxf(r - 3.2f, 0.0f), 1.3f) + 0.06f * sinf(p.x * 1.7f) * sinf(p.z * 1.3f);
+        U(&h, (p.y - g) * 0.7f, PM(P_PEAK));
+        for (int i = 0; i < 4; i++) {
+            float cx = -2.4f + i * 1.6f, cz = -3.4f + (i % 2) * 0.4f, ch = (i == 2) ? 0.6f : 1.4f;
+            v3 q = sub(p, V(cx, 0, cz));
+            float col = sdCyl(sub(q, V(0, ch * 0.5f, 0)), ch * 0.5f, 0.16f);
+            col -= 0.012f * fmaxf(0, sinf(atan2f(q.z, q.x) * 12.0f));
+            col = fminf(col, sdBox(sub(q, V(0, 0.05f, 0)), V(0.24f, 0.05f, 0.24f), 0.01f));
+            if (i != 2) col = fminf(col, sdBox(sub(q, V(0, ch + 0.05f, 0)), V(0.24f, 0.05f, 0.24f), 0.01f));
+            U(&h, col, PM(P_MARBLE));
+        }
+        U(&h, sdBox(sub(p, V(-1.6f, 1.55f, -3.3f)), V(1.0f, 0.08f, 0.3f), 0.02f), PM(P_MARBLE));
+        for (int i = 0; i < 9; i++) {
+            float a = i * 0.7f + 2.2f, rr = 3.0f + 0.4f * hash3(i, 1, 2);
+            v3 tc = V(rr * cosf(a), 0, -1.0f + rr * sinf(a));
+            tc.y = -0.35f * powf(fmaxf(rr - 3.2f, 0.0f), 1.3f);
+            float hh = 0.5f + 0.3f * hash3(i, 2, 3);
+            U(&h, sdEll(sub(p, add(tc, V(0, hh * 0.6f, 0))), V(0.1f, hh * 0.6f, 0.1f)), PM(P_CYPRESS));
+        }
+        break; }
+    case 12: { // dawn forest mountain (baby Hanuman)
+        float g = 0.25f * sinf(p.x * 0.35f + 1.0f) * sinf(p.z * 0.3f) - 0.06f * fmaxf(len2(p.x, p.z) - 2.5f, 0.0f);
+        U(&h, (p.y - g) * 0.8f, PM(P_GRASS));
+        U(&h, sdBox(sub(p, V(0, 0.15f, 0)), V(0.75f, 0.2f, 0.55f), 0.25f), PM(P_ROCKL));
+        { float cs = 1.7f; float cx = floorf(p.x / cs), cz = floorf(p.z / cs); float best = 1e9f, bt = 1e9f;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+            int ix = (int)cx + i, iz = (int)cz + j;
+            float ox = (ix + 0.2f + 0.6f * hash3(ix, iz, 5)) * cs, oz = (iz + 0.2f + 0.6f * hash3(ix, iz, 6)) * cs;
+            if (len2(ox, oz) < 2.2f || (oz > 0.5f && fabsf(ox) < 3.5f) || hash3(ix, iz, 9) < 0.25f) continue;
+            float gy = 0.25f * sinf(ox * 0.35f + 1.0f) * sinf(oz * 0.3f) - 0.06f * fmaxf(len2(ox, oz) - 2.5f, 0.0f);
+            float th = 0.35f + 0.25f * hash3(ix, iz, 7), rr = 0.32f + 0.15f * hash3(ix, iz, 8);
+            bt = fminf(bt, sdCap(p, V(ox, gy, oz), V(ox, gy + th, oz), 0.05f));
+            best = smin(best, sdSph(sub(p, V(ox, gy + th + rr * 0.7f, oz)), rr), 0.05f);
+            best = smin(best, sdSph(sub(p, V(ox + rr * 0.45f, gy + th + rr * 0.45f, oz)), rr * 0.7f), 0.05f);
+          }
+          U(&h, best * 0.9f, PM(P_TREE)); U(&h, bt, PM(P_TRUNK)); }
+        break; }
+    case 13: { // night beach with a stilt-house village (Bakunawa)
+        float g = -0.3f + 0.3f * (-p.x - 3.0f) + 0.35f * sstep(3.0f, 6.0f, p.z) * sstep(1.0f, -2.0f, p.x);
+        U(&h, (p.y - fminf(g, 0.5f)) * 0.6f, PM(P_SAND));
+        for (int i = 0; i < 5; i++) {
+            v3 hc = V(-3.4f - (i % 3) * 1.5f, 0.0f, 2.0f - i * 1.6f);
+            v3 q = sub(p, hc);
+            if (len(sub(q, V(0, 0.6f, 0))) > 1.6f) continue;
+            float poles = 1e9f;
+            for (int a = -1; a <= 1; a += 2) for (int b = -1; b <= 1; b += 2) poles = fminf(poles, sdCap(q, V(0.35f * a, -0.5f, 0.3f * b), V(0.35f * a, 0.6f, 0.3f * b), 0.04f));
+            U(&h, poles, PM(P_TRUNK));
+            float body = sdBox(sub(q, V(0, 0.85f, 0)), V(0.45f, 0.28f, 0.38f), 0.02f);
+            float win = sdBox(sub(q, V(0.46f, 0.88f, 0.0f)), V(0.03f, 0.1f, 0.12f), 0.0f);
+            U(&h, fmaxf(body, -win), PM(P_HUT)); U(&h, win, PM(P_WINDOW));
+            v3 rq = sub(q, V(0, 1.12f, 0));
+            float roof = fmaxf(fabsf(rq.x) * 0.8f + rq.y - 0.4f, fmaxf(-rq.y, fabsf(rq.z) - 0.5f));
+            U(&h, roof * 0.7f, PM(P_THATCH));
+        }
+        for (int i = 0; i < 3; i++) {
+            v3 b = V(-2.6f - i * 2.1f, -0.05f, -3.0f + i * 3.4f);
+            v3 t = add(b, V(0.35f, 1.9f, 0.1f));
+            if (len(sub(p, mul(add(b, t), 0.5f))) > 2.0f) continue;
+            U(&h, sdCap(p, b, t, 0.06f), PM(P_TRUNK));
+            for (int k = 0; k < 6; k++) { float a = k * 1.047f + i; v3 l = sub(p, add(t, V(0.45f * cosf(a), -0.1f, 0.45f * sinf(a)))); l = rotY(l, a);
+                U(&h, sdEll(l, V(0.5f, 0.04f, 0.13f)), PM(P_PALM)); }
+        }
+        break; }
+    case 14: break;
+    case 15: U(&h, p.y, PM(P_BLACK)); break;
+    case 10: { // cartoon sea of clouds
+        float b = 0.35f * sinf(p.x * 0.9f) * sinf(p.z * 0.7f) + 0.2f * sinf(p.x * 2.1f + 1.3f) * sinf(p.z * 1.7f + 0.4f);
+        float lumps = 0.0f;
+        { float cx = floorf(p.x / 1.6f), cz = floorf(p.z / 1.6f); float m = 1e9f;
+          for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { float ox = (cx + i + 0.2f + 0.6f * hash3((int)cx + i, (int)cz + j, 1)) * 1.6f, oz = (cz + j + 0.2f + 0.6f * hash3((int)cx + i, (int)cz + j, 2)) * 1.6f;
+            float r = 0.7f + 0.5f * hash3((int)cx + i, (int)cz + j, 3); m = smin(m, len(V(p.x - ox, p.y - b, p.z - oz)) - r, 0.4f); }
+          lumps = m; }
+        U(&h, smin(p.y - b + 0.3f, lumps, 0.3f) * 0.8f, PM(P_CLOUD)); break; }
+    case 1: { // stone chamber
+        float back = p.z + 2.6f, side = p.x + 3.0f, side2 = 3.6f - p.x;
+        back = stoneWall(p, back); side = stoneWall(V(p.z, p.y, p.x), side); side2 = stoneWall(V(p.z, p.y, p.x), side2);
+        // window in left wall
+        float win = sdBox(sub(p, V(-3.0f, 2.1f, -0.6f)), V(0.4f, 0.75f, 0.45f), 0.0f);
+        win = fminf(win, sdCyl(rotZ(sub(p, V(-3.0f, 2.85f, -0.6f)), 1.5708f), 0.4f, 0.45f));
+        side = fmaxf(side, -win);
+        h.d = 1e9f; h.m = M_NONE;
+        U(&h, p.y, M_WOOD);
+        U(&h, back, M_STONE); U(&h, side, M_STONE); U(&h, side2, M_STONE);
+        U(&h, 4.2f - p.y, M_STONE); // ceiling
+        // wooden beams
+        for (int k = -1; k <= 2; k++) U(&h, sdBox(sub(p, V(k * 1.6f, 4.05f, -0.5f)), V(0.12f, 0.15f, 3.5f), 0.01f), M_WOOD);
+        // rug
+        U(&h, sdBox(sub(p, V(0.2f, 0.0f, -0.4f)), V(1.3f, 0.012f, 0.9f), 0.005f), M_CLOTH2);
+        // bench + table
+        U(&h, sdBox(sub(p, V(2.6f, 0.45f, -2.0f)), V(0.6f, 0.04f, 0.35f), 0.02f), M_WOOD);
+        U(&h, sdBox(sub(V(fabsf(p.x - 2.6f), p.y, fabsf(p.z + 2.0f)), V(0.5f, 0.22f, 0.27f)), V(0.04f, 0.22f, 0.04f), 0.01f), M_WOOD);
+        // hanging banner
+        U(&h, sdBox(sub(p, V(1.1f, 2.3f, -2.55f)), V(0.45f, 0.9f, 0.02f), 0.005f), M_CLOTH);
+        break; }
+    case 2: { // Ithaca courtyard at dusk
+        U(&h, p.y - terrainH(p.x, p.z), M_DIRT);
+        // palace wall with doorway
+        float wall = sdBox(sub(p, V(0, 1.6f, -3.2f)), V(6.0f, 1.6f, 0.3f), 0.02f);
+        wall = fmaxf(wall, -sdBox(sub(p, V(-1.2f, 1.1f, -3.2f)), V(0.6f, 1.1f, 0.5f), 0.0f));
+        U(&h, stoneWall(p, wall), M_STONE);
+        // columns
+        for (int k = -2; k <= 2; k++) {
+            v3 c = sub(p, V(k * 1.5f + 0.8f, 0, -2.5f));
+            float dc = sdCyl(sub(c, V(0, 1.4f, 0)), 1.4f, 0.17f);
+            float a = atan2f(c.z, c.x); dc += 0.012f * fabsf(sinf(a * 8.0f));
+            dc = fminf(dc, sdBox(sub(c, V(0, 2.85f, 0)), V(0.28f, 0.07f, 0.28f), 0.01f));
+            dc = fminf(dc, sdBox(sub(c, V(0, 0.06f, 0)), V(0.26f, 0.06f, 0.26f), 0.01f));
+            U(&h, dc, M_MARBLE);
+        }
+        U(&h, sdBox(sub(p, V(0, 3.05f, -2.5f)), V(4.0f, 0.15f, 0.35f), 0.02f), M_MARBLE); // architrave
+        // dung/hay heap
+        float heap = sdEll(sub(p, V(0.0f, 0.0f, 0.0f)), V(1.05f, 0.28f, 0.8f));
+        if (heap < 0.1f) heap -= 0.035f * vnoise(mul(p, 7.0f)) + 0.012f * vnoise(mul(p, 25.0f));
+        U(&h, heap * 0.6f, M_HAY);
+        // olive tree
+        v3 t = sub(p, V(3.2f, 0, -1.2f));
+        float trunk = sdRoundCone(t, V(0, 0, 0), V(0.25f, 1.6f, 0.1f), 0.17f, 0.09f);
+        trunk = fminf(trunk, sdRoundCone(t, V(0.25f, 1.6f, 0.1f), V(-0.3f, 2.3f, 0.0f), 0.09f, 0.05f));
+        trunk -= 0.02f * vnoise(mul(t, 12.0f));
+        U(&h, trunk, M_WOOD);
+        float crown = sdEll(sub(t, V(0.0f, 2.45f, 0.0f)), V(1.2f, 0.65f, 1.0f));
+        if (crown < 0.3f) crown -= 0.22f * fbm(mul(t, 4.0f));
+        U(&h, crown * 0.7f, M_PLANT);
+        // amphora
+        v3 am = sub(p, V(-2.2f, 0, -1.9f));
+        U(&h, sdRoundCone(am, V(0, 0.15f, 0), V(0, 0.55f, 0), 0.12f, 0.2f), M_CLOTH2);
+        break; }
+    case 3: { // underworld river cavern
+        // river bed far below water level 0, banks
+        float bank = p.y - (0.25f * sstep(1.2f, 2.2f, fabsf(p.x - 0.0f)) + 0.15f * fbm2(p.x * 0.8f, p.z * 0.8f)) + 0.35f;
+        U(&h, bank, M_ROCK);
+        // cavern ceiling and walls
+        float cav = 7.0f - len2(p.x * 0.55f, p.y - 1.0f);
+        cav += 0.9f * (fbm(mul(p, 0.35f)) - 0.5f);
+        U(&h, cav * 0.8f, M_ROCK);
+        // stalactites
+        v3 sq = V(fmodf(fabsf(p.x) + 1.0f, 2.2f) - 1.1f, p.y, fmodf(fabsf(p.z) + 1.3f, 2.6f) - 1.3f);
+        float st = sdRoundCone(sq, V(0, 6.5f, 0), V(0, 4.3f + 1.0f * hash3((int)(p.x / 2.2f), 3, (int)(p.z / 2.6f)), 0), 0.35f, 0.02f);
+        U(&h, st, M_ROCK);
+        break; }
+    case 4: { // rocky cliff with a cave mouth (Qitmir)
+        float ground = p.y - terrainH(p.x, p.z);
+        U(&h, ground, M_SAND);
+        float cz = -0.2f + 0.35f * (fbm(V(p.x * 0.5f, p.y * 0.5f, 3.0f)) - 0.5f) + 0.06f * p.y;
+        float cliff = (p.z - cz);                                    // solid behind z = cz
+        cliff = fmaxf(cliff, p.y - (4.2f + 1.2f * fbm(V(p.x * 0.35f, 7.0f, 0.0f))));
+        cliff += 0.12f * (vnoise(mul(p, 2.2f)) - 0.5f) + 0.05f * (vnoise(mul(p, 6.0f)) - 0.5f);
+        cliff -= 0.08f * fabsf(sinf(p.y * 2.6f + 1.5f * vnoise(mul(p, 1.1f))));   // rock strata ledges
+        v3 mp = sub(p, V(0.0f, 0.0f, -0.5f));
+        float mouth = fmaxf(len2(mp.x / 0.95f, fmaxf(mp.y - 0.5f, 0.0f) / 1.0f) - 1.0f, -mp.y - 0.2f);
+        mouth = fmaxf(mouth, -p.z - 3.5f);
+        mouth += 0.08f * (vnoise(mul(p, 3.0f)) - 0.5f);
+        cliff = fmaxf(cliff, -mouth);
+        U(&h, cliff * 0.7f, M_ROCK);
+        for (int k = 0; k < 5; k++) {
+            v3 rc = V(-2.4f + k * 1.25f + 0.3f * sinf(k * 5.0f), 0.0f, 1.3f + 0.9f * sinf(k * 2.1f));
+            if (k == 2) continue;
+            U(&h, (sdEll(sub(p, rc), V(0.32f, 0.22f, 0.28f)) - 0.04f * vnoise(mul(p, 8.0f))) * 0.8f, M_ROCK);
+        }
+        float grow = SP[1];
+        if (grow > 0.01f) {
+            for (int k = 0; k < 7; k++) {
+                v3 pc = V(-2.0f + k * 0.68f, 0.0f, 0.35f + 0.45f * cosf(k * 1.7f));
+                if (fabsf(pc.x) < 0.9f) pc.x += pc.x < 0 ? -0.9f : 0.9f;
+                float bush = sdEll(sub(p, pc), V(0.25f * grow + 0.01f, 0.32f * grow + 0.01f, 0.25f * grow + 0.01f));
+                if (bush < 0.1f) bush -= 0.08f * grow * fbm(mul(p, 9.0f));
+                U(&h, bush * 0.7f, M_PLANT);
+            }
+            // vines hanging over the cave mouth
+            float vine = fmaxf(fabsf(p.z - (-0.25f)) - 0.08f, fmaxf(fabsf(p.x) - 1.1f, fabsf(p.y - (1.75f - 0.6f * grow * (0.5f + 0.5f * vnoise(V(p.x * 6.0f, 0, 0))))) - 0.6f * grow));
+            vine = fmaxf(vine, -(p.y - (1.25f - 0.5f * grow)));
+            if (vine < 0.1f) vine -= 0.05f * vnoise(mul(p, 14.0f));
+            U(&h, vine * 0.7f, M_PLANT);
+        }
+        break; }
+    case 5: { // Caucasus summit: rock wall behind, iron rings, ground stake
+        float ground = p.y - terrainH(p.x, p.z);
+        U(&h, ground * 0.7f, M_ROCK);
+        v3 w = sub(p, V(0, 0, -2.0f));
+        float wall = w.z - 0.35f * fabsf(w.x) * 0.3f + 0.25f * (fbm(mul(p, 0.9f)) - 0.5f) + 0.06f * (vnoise(mul(p, 4.0f)) - 0.5f);
+        wall = fmaxf(wall, p.y - (3.6f + 0.6f * fbm(V(p.x * 0.6f, 0.0f, 0.0f)) - 0.25f * p.x * p.x * 0.1f));
+        U(&h, wall * 0.7f, M_ROCK);
+        for (int s2 = -1; s2 <= 1; s2 += 2) {
+            v3 rc = sub(p, V(1.15f * s2, 2.35f, -1.62f));
+            U(&h, sdCap(rc, V(0, 0, -0.2f), V(0, 0, 0.02f), 0.045f), M_IRON);
+            U(&h, sdTorus(rotX(sub(rc, V(0, -0.09f, 0.06f)), 1.5708f), 0.075f, 0.022f), M_IRON);
+        }
+        // ground stake in the foreground
+        v3 sk = sub(p, V(0.75f, 0, 1.35f));
+        U(&h, sdCap(sk, V(0, -0.2f, 0), V(0.02f, 0.28f, 0), 0.04f), M_IRON);
+        U(&h, sdTorus(rotX(sub(sk, V(0.02f, 0.24f, 0)), 1.5708f), 0.06f, 0.018f), M_IRON);
+        break; }
+    case 6: { // Himalaya ridge
+        float ground = p.y - terrainH(p.x, p.z);
+        U(&h, ground * 0.7f, M_SNOW);
+        // rock outcrops
+        for (int k = 0; k < 4; k++) {
+            v3 rc = V((k & 1 ? 1.6f : -1.7f), terrainH((k & 1 ? 1.6f : -1.7f), -k * 3.0f), -k * 3.0f + 1.0f);
+            U(&h, (sdEll(sub(p, rc), V(0.5f, 0.6f, 0.45f)) + 0.12f * (fbm(mul(p, 3.0f)) - 0.5f)) * 0.8f, M_ROCK);
+        }
+        break; }
+    case 7: { // heaven gate on clouds
+        float cl = p.y + 0.05f - 0.25f * fbm(V(p.x * 0.5f, gtime * 0.05f, p.z * 0.5f)) - 0.1f * vnoise(mul(p, 2.0f));
+        U(&h, cl * 0.6f, M_CLOUD);
+        // gate: two tall pillars + arch, golden
+        for (int s = -1; s <= 1; s += 2) {
+            v3 c = sub(p, V(2.2f * s, 0, -4.0f));
+            float dp = sdBox(sub(c, V(0, 3.0f, 0)), V(0.45f, 3.0f, 0.45f), 0.05f);
+            dp -= 0.03f * fabsf(sinf(c.y * 6.0f));
+            dp = fminf(dp, sdRoundCone(c, V(0, 6.0f, 0), V(0, 7.3f, 0), 0.5f, 0.05f));
+            U(&h, dp, M_GOLD);
+        }
+        v3 a = sub(p, V(0, 5.8f, -4.0f));
+        float arch = fmaxf(fabsf(len2(a.x, a.y) - 2.2f) - 0.22f, fabsf(a.z) - 0.3f); arch = fmaxf(arch, -a.y);
+        U(&h, arch, M_GOLD);
+        // gate doors (open by SP[2])
+        float open = SP[2];
+        for (int s = -1; s <= 1; s += 2) {
+            v3 g = sub(p, V(1.75f * s, 2.9f, -4.0f));
+            g = rotY(g, s * open * 1.3f);
+            g = sub(g, V(-0.88f * s, 0, 0));
+            float dg = sdBox(g, V(0.85f, 2.9f, 0.05f), 0.02f);
+            float bars = fabsf(fmodf(fabsf(g.x) + 0.1f, 0.22f) - 0.11f) - 0.02f;
+            dg = fmaxf(dg, -fmaxf(-bars, fabsf(g.y) - 2.6f) + 0.0f);
+            U(&h, dg, M_GOLD);
+        }
+        break; }
+    case 8: { // forge (blacksmith)
+        U(&h, p.y, M_DIRT);
+        float back = stoneWall(p, p.z + 2.0f); U(&h, back, M_STONE);
+        U(&h, sdBox(sub(p, V(-1.6f, 0.5f, -1.4f)), V(0.7f, 0.5f, 0.5f), 0.05f), M_STONE); // hearth
+        break; }
+    case 9: { // tomb
+        U(&h, p.y, M_STONE);
+        U(&h, stoneWall(p, p.z + 2.0f), M_STONE);
+        U(&h, sdBox(sub(p, V(0, 0.35f, 0)), V(0.7f, 0.35f, 1.2f), 0.03f), M_STONE); // slab
+        break; }
+    }
+    return h;
+}
+
+// ---------------------------- lighting per scene ----------------------------------
+typedef struct { v3 pos, col; float rad; int shadow; } plight;
+typedef struct { v3 sunDir, sunCol, skyCol, gndCol, fogCol; float fogD; plight pl[4]; int npl; float exposure; } lighting;
+static lighting LT;
+static void setupLighting(void) {
+    memset(&LT, 0, sizeof LT); LT.exposure = 1.0f;
+    switch (scene) {
+    case 1: // night chamber: moon through window + torch
+        LT.sunDir = norm(V(-0.85f, 0.55f, 0.2f)); LT.sunCol = mul(V(0.55f, 0.7f, 1.1f), 2.4f);
+        LT.skyCol = V(0.09f, 0.1f, 0.15f); LT.gndCol = V(0.07f, 0.05f, 0.04f); LT.fogCol = V(0.03f, 0.035f, 0.05f); LT.fogD = 0.02f;
+        LT.pl[0] = (plight){V(2.75f, 2.35f, -2.25f), mul(V(1.0f, 0.55f, 0.2f), 9.0f * (0.9f + 0.1f * sinf(gtime * 13.0f) * sinf(gtime * 7.1f))), 0.12f, 1};
+        LT.pl[1] = (plight){V(0.5f, 2.6f, 2.0f), mul(V(0.45f, 0.55f, 0.85f), 1.6f), 0.0f, 0};
+        LT.npl = 2; LT.exposure = 1.25f; break;
+    case 2: // golden dusk
+        LT.sunDir = norm(V(0.75f, 0.28f, 0.6f)); LT.sunCol = mul(V(1.0f, 0.62f, 0.32f), 2.6f);
+        LT.skyCol = V(0.25f, 0.2f, 0.25f); LT.gndCol = V(0.12f, 0.07f, 0.04f); LT.fogCol = V(0.55f, 0.38f, 0.28f); LT.fogD = 0.012f; break;
+    case 3: // underworld: teal river glow, cold
+        LT.sunDir = norm(V(0.2f, 0.9f, -0.3f)); LT.sunCol = mul(V(0.25f, 0.4f, 0.5f), 0.35f);
+        LT.skyCol = V(0.02f, 0.035f, 0.05f); LT.gndCol = V(0.0f, 0.06f, 0.07f); LT.fogCol = V(0.03f, 0.08f, 0.1f); LT.fogD = 0.06f;
+        LT.pl[0] = (plight){V(0, 0.3f, 1.5f), V(0.2f, 1.2f, 1.1f), 0.5f, 0};
+        LT.pl[1] = (plight){V(0.0f, 2.5f, 0.5f), mul(V(0.6f, 0.85f, 1.0f), SP[3]), 0.3f, 0}; // soul glow
+        LT.npl = 2; break;
+    case 4: { // cave: time of day SP[0] (0 night .. 0.5 noon .. 1 night)
+        float tod = SP[0];
+        float ang = tod * 6.2831853f;
+        float sy = -cosf(ang);
+        v3 sun = norm(V(sinf(ang) * 0.9f, sy, 0.45f));
+        float day = sstep(-0.15f, 0.25f, sy);
+        if (sy > -0.1f) { LT.sunDir = sun; LT.sunCol = mul(mixv(V(1.0f, 0.5f, 0.25f), V(1.0f, 0.93f, 0.85f), sstep(0.0f, 0.5f, sy)), 2.6f * day); }
+        else { LT.sunDir = norm(V(-sinf(ang) * 0.9f, -sy, 0.45f)); LT.sunCol = mul(V(0.55f, 0.65f, 0.95f), 0.9f); }
+        LT.skyCol = mixv(V(0.04f, 0.05f, 0.09f), V(0.35f, 0.45f, 0.65f), day);
+        LT.gndCol = mixv(V(0.02f, 0.02f, 0.025f), V(0.25f, 0.2f, 0.14f), day);
+        LT.fogCol = mixv(V(0.03f, 0.04f, 0.07f), V(0.6f, 0.65f, 0.75f), day); LT.fogD = 0.01f;
+        LT.pl[0] = (plight){V(0, 0.7f, -1.8f), mul(V(1.0f, 0.65f, 0.3f), 1.1f), 0.4f, 0}; // faint warm glow from inside cave
+        LT.npl = 1; break; }
+    case 5: // stormy peak, dramatic
+        LT.sunDir = norm(V(-0.5f, 0.75f, 0.45f)); LT.sunCol = mul(V(1.0f, 0.78f, 0.55f), 2.2f);
+        LT.skyCol = V(0.42f, 0.44f, 0.52f); LT.gndCol = V(0.2f, 0.18f, 0.17f); LT.fogCol = V(0.38f, 0.4f, 0.48f); LT.fogD = 0.02f;
+        LT.pl[0] = (plight){V(SP[5], 0.25f, SP[6]), mul(V(1.0f, 0.5f, 0.15f), SP[4] * 3.0f), 0.15f, 0}; // chain renewal glow
+        LT.npl = 1; break;
+    case 6: // Himalaya dawn
+        LT.sunDir = norm(V(0.7f, 0.25f, -0.65f)); LT.sunCol = mul(V(1.0f, 0.7f, 0.45f), 2.8f);
+        LT.skyCol = V(0.35f, 0.42f, 0.6f); LT.gndCol = V(0.4f, 0.4f, 0.45f); LT.fogCol = V(0.75f, 0.7f, 0.75f); LT.fogD = 0.015f; break;
+    case 7: // heaven: bright warm
+        LT.sunDir = norm(V(0.0f, 0.6f, -0.8f)); LT.sunCol = mul(V(1.0f, 0.88f, 0.65f), 2.6f);
+        LT.skyCol = V(0.65f, 0.6f, 0.55f); LT.gndCol = V(0.7f, 0.62f, 0.5f); LT.fogCol = V(1.0f, 0.9f, 0.75f); LT.fogD = 0.02f;
+        LT.pl[0] = (plight){V(SP[4], 0.6f, SP[6]), mul(V(1.0f, 0.9f, 0.6f), SP[3] * 6.0f), 0.2f, 0}; // dharma light
+        LT.npl = 1; LT.exposure = 0.5f; break;
+    case 8: // forge
+        LT.sunDir = norm(V(0.3f, 0.8f, 0.5f)); LT.sunCol = V(0.15f, 0.15f, 0.2f);
+        LT.skyCol = V(0.03f, 0.03f, 0.04f); LT.gndCol = V(0.03f, 0.02f, 0.01f); LT.fogCol = V(0.05f, 0.03f, 0.02f); LT.fogD = 0.03f;
+        LT.pl[0] = (plight){V(-1.5f, 1.2f, -1.0f), mul(V(1.0f, 0.45f, 0.12f), 12.0f), 0.2f, 1};
+        LT.pl[2] = (plight){V(1.5f, 2.0f, 2.0f), mul(V(0.4f, 0.5f, 0.7f), 1.5f), 0.0f, 0};
+        LT.pl[1] = (plight){V(0.3f, 0.9f, 0.3f), mul(V(1.0f, 0.7f, 0.3f), SP[4] * 8.0f), 0.05f, 0};
+        LT.npl = 3; break;
+    case 9: // tomb, candles
+        LT.sunDir = norm(V(0.3f, 0.8f, 0.5f)); LT.sunCol = V(0.05f, 0.05f, 0.07f);
+        LT.skyCol = V(0.02f, 0.02f, 0.025f); LT.gndCol = V(0.02f, 0.015f, 0.01f); LT.fogCol = V(0.02f, 0.015f, 0.01f); LT.fogD = 0.04f;
+        LT.pl[0] = (plight){V(-0.9f, 0.9f, 0.6f), mul(V(1.0f, 0.6f, 0.25f), 2.5f), 0.05f, 1};
+        LT.pl[1] = (plight){V(0.9f, 0.9f, -0.6f), mul(V(1.0f, 0.6f, 0.25f), 2.5f), 0.05f, 0};
+        LT.npl = 2; break;
+    case 11: LT.sunDir = norm(V(SP[0], SP[1], SP[2])); LT.sunCol = mul(V(1.0f, 0.62f, 0.32f), 2.2f);
+        LT.skyCol = V(0.3f, 0.15f, 0.45f); LT.gndCol = V(0.25f, 0.12f, 0.1f); LT.fogCol = V(0.6f, 0.25f, 0.35f); LT.fogD = 0.003f;
+        LT.pl[0] = (plight){V(SP[0], SP[1], SP[2]), V(0, 0, 0), 0, 0}; LT.npl = 0; break;
+    case 12: LT.sunDir = norm(V(SP[0], SP[1], SP[2])); LT.sunCol = mul(V(1.0f, 0.8f, 0.5f), 2.1f);
+        LT.skyCol = V(0.45f, 0.6f, 0.9f); LT.gndCol = V(0.35f, 0.4f, 0.15f); LT.fogCol = V(1.0f, 0.78f, 0.55f); LT.fogD = 0.02f;
+        LT.pl[0] = (plight){V(SP[0], SP[1], SP[2]), V(0, 0, 0), 0, 0}; LT.npl = 0; break;
+    case 13: LT.sunDir = norm(V(0.5f, 0.6f, -0.6f)); LT.sunCol = mul(V(0.6f, 0.75f, 1.0f), 1.1f * (0.25f + 0.75f * SP[0]));
+        LT.skyCol = V(0.1f, 0.13f, 0.35f); LT.gndCol = V(0.05f, 0.04f, 0.08f); LT.fogCol = V(0.02f, 0.035f, 0.1f); LT.fogD = 0.01f;
+        LT.pl[0] = (plight){V(-4.0f, 1.3f, 0.5f), mul(V(1.0f, 0.6f, 0.25f), 3.0f), 0.3f, 0};
+        LT.pl[1] = (plight){V(-5.5f, 1.3f, -2.5f), mul(V(1.0f, 0.6f, 0.25f), 3.0f), 0.3f, 0}; LT.npl = 2; LT.exposure = 1.0f; break;
+    case 14: LT.sunDir = norm(V(0.2f, 0.8f, 0.6f)); LT.sunCol = mul(V(1.0f, 0.85f, 0.55f), 2.0f);
+        LT.skyCol = V(0.2f, 0.25f, 0.6f); LT.gndCol = V(0.1f, 0.35f, 0.6f); LT.fogCol = V(0.02f, 0.03f, 0.1f); LT.fogD = 0.004f;
+        LT.pl[0] = (plight){V(0, 2.5f, 1.0f), mul(V(1.0f, 0.8f, 0.4f), 1.5f * (1.0f + 1.2f * SP[1])), 0.4f, 0}; LT.npl = 1; break;
+    case 15: LT.sunDir = norm(V(0.4f, 0.6f, 0.7f)); LT.sunCol = V(1.6f, 1.5f, 1.4f);
+        LT.skyCol = V(0.3f, 0.28f, 0.45f); LT.gndCol = V(0.05f, 0.04f, 0.08f); LT.fogCol = V(0.06f, 0.03f, 0.12f); LT.fogD = 0.002f; break;
+    case 10: // bright cartoon day above clouds; SP[0..2] sun position
+        LT.sunDir = norm(V(SP[0], SP[1], SP[2])); LT.sunCol = mul(V(1.0f, 0.9f, 0.75f), 1.9f);
+        LT.skyCol = V(0.25f, 0.45f, 0.95f); LT.gndCol = V(0.7f, 0.72f, 0.8f); LT.fogCol = V(0.5f, 0.78f, 1.0f); LT.fogD = 0.0025f;
+        LT.pl[0] = (plight){V(SP[0], SP[1], SP[2]), V(0, 0, 0), 0.0f, 0};
+        LT.npl = 1; LT.exposure = 1.0f;
+        if (SP[4] > 0) { float k = SP[4]; LT.sunCol = mixv(LT.sunCol, mul(V(1.0f, 0.35f, 0.15f), 1.6f), k); LT.skyCol = mixv(LT.skyCol, V(0.5f, 0.12f, 0.1f), k); LT.gndCol = mixv(LT.gndCol, V(0.45f, 0.2f, 0.2f), k); LT.fogCol = mixv(LT.fogCol, V(0.6f, 0.15f, 0.1f), k); }
+        break;
+    default:
+        LT.sunDir = norm(V(-0.5f, 0.6f, 0.6f)); LT.sunCol = V(1.7f, 1.55f, 1.4f);
+        LT.skyCol = V(0.3f, 0.36f, 0.48f); LT.gndCol = V(0.12f, 0.1f, 0.08f); LT.fogCol = V(0.5f, 0.55f, 0.65f); LT.fogD = 0.01f;
+    }
+}
+
+// ---------------------------- sky / background -----------------------------------
+static v3 starField(v3 d, float amt) {
+    v3 q = mul(d, 140.0f);
+    float fx = floorf(q.x), fy = floorf(q.y), fz = floorf(q.z);
+    float s = hash3((int)fx, (int)fy, (int)fz);
+    if (s < 0.975f) return V(0, 0, 0);
+    v3 cc = V(fx + 0.3f + 0.4f * hash3((int)fx, (int)fy, (int)fz + 7), fy + 0.3f + 0.4f * hash3((int)fx + 3, (int)fy, (int)fz), fz + 0.3f + 0.4f * hash3((int)fx, (int)fy + 5, (int)fz));
+    v3 dd = sub(q, cc); dd = sub(dd, mul(d, dot(dd, d)));
+    float r = len(dd), sz = 0.12f + 0.16f * (s - 0.975f) / 0.025f;
+    float tw = 0.7f + 0.3f * sinf(gtime * 3.0f + s * 40.0f);
+    float st = sstep(sz, sz * 0.25f, r) * tw * amt * 4.0f;
+    return V(st, st, st * 1.1f);
+}
+static float mountainRidge(float az, float seed, float amp) { // silhouette height by azimuth
+    return amp * (0.55f * fbm2(az * 2.2f + seed, seed) + 0.45f * fabsf(n2(az * 6.0f + seed * 3.0f, seed + 1.0f) - 0.5f) * 1.6f);
+}
+static v3 sky(v3 d, v3 *glow) {
+    *glow = V(0, 0, 0);
+    v3 c;
+    float az = atan2f(d.x, -d.z), el = d.y;
+    switch (scene) {
+    case 1: case 8: case 9: { c = mul(LT.skyCol, 0.5f); break; }
+    case 2: { // sunset over the sea
+        c = mixv(V(1.0f, 0.55f, 0.3f), V(0.25f, 0.28f, 0.5f), sstep(-0.05f, 0.5f, el));
+        float sd = fmaxf(dot(d, LT.sunDir), 0);
+        c = add(c, mul(V(1.0f, 0.65f, 0.35f), powf(sd, 12.0f) * 1.2f + powf(sd, 400.0f) * 6.0f));
+        *glow = mul(V(1.0f, 0.6f, 0.3f), powf(sd, 30.0f) * 0.8f);
+        float cl = sstep(0.5f, 0.8f, fbm(V(d.x * 3.0f / (el + 0.2f), 1.0f, d.z * 3.0f / (el + 0.2f))));
+        c = mixv(c, V(1.0f, 0.55f, 0.45f), cl * 0.5f * sstep(0.0f, 0.15f, el));
+        if (el < 0.02f) c = mixv(c, V(0.2f, 0.22f, 0.32f), 0.6f);
+        break; }
+    case 3: c = V(0.0f, 0.01f, 0.015f); break;
+    case 4: {
+        float tod = SP[0], ang = tod * 6.2831853f, sy = -cosf(ang);
+        float day = sstep(-0.15f, 0.25f, sy);
+        v3 night = mixv(V(0.02f, 0.03f, 0.06f), V(0.005f, 0.008f, 0.02f), sstep(0, 0.6f, el));
+        v3 dayc = mixv(V(0.75f, 0.72f, 0.7f), V(0.3f, 0.5f, 0.85f), sstep(0.0f, 0.6f, el));
+        float dusk = sstep(-0.25f, 0.0f, sy) * (1.0f - sstep(0.0f, 0.3f, sy));
+        c = mixv(night, dayc, day);
+        c = add(c, mul(V(0.9f, 0.4f, 0.2f), dusk * sstep(0.4f, 0.0f, el) * 0.8f));
+        c = add(c, starField(d, 1.0f - day));
+        // milky glow band
+        c = add(c, mul(V(0.06f, 0.06f, 0.09f), (1 - day) * expf(-powf((d.x * 0.6f + d.y * 0.8f - 0.3f) * 4.0f, 2))));
+        v3 sun = norm(V(sinf(ang) * 0.9f, sy, 0.45f));
+        float sd = fmaxf(dot(d, sun), 0);
+        c = add(c, mul(V(1.0f, 0.9f, 0.7f), powf(sd, 600.0f) * 30.0f * day + powf(sd, 8.0f) * 0.3f * day));
+        v3 moon = norm(V(-sinf(ang) * 0.9f, -sy, 0.45f));
+        float md = fmaxf(dot(d, moon), 0);
+        c = add(c, mul(V(0.9f, 0.95f, 1.0f), sstep(0.9994f, 0.9996f, md) * 3.0f * (1 - day) + powf(md, 50.0f) * 0.15f * (1 - day)));
+        *glow = mul(V(1.0f, 0.9f, 0.7f), powf(sd, 60.0f) * day);
+        // distant hills
+        float rh = mountainRidge(az, 4.0f, 0.12f) - 0.02f;
+        if (el < rh) c = mixv(mixv(V(0.01f, 0.012f, 0.02f), V(0.35f, 0.38f, 0.45f), day), c, 0.25f);
+        break; }
+    case 5: { // stormy dramatic with sea of clouds below
+        c = mixv(V(0.75f, 0.62f, 0.5f), V(0.18f, 0.22f, 0.32f), sstep(-0.1f, 0.6f, el));
+        float sd = fmaxf(dot(d, LT.sunDir), 0);
+        c = add(c, mul(V(1.0f, 0.75f, 0.45f), powf(sd, 16.0f) * 1.0f));
+        float cl = fbm(V(d.x * 2.5f / (fabsf(el) + 0.15f) + gtime * 0.02f, 3.0f, d.z * 2.5f / (fabsf(el) + 0.15f)));
+        c = mixv(c, mixv(V(0.15f, 0.16f, 0.2f), V(0.6f, 0.55f, 0.52f), sd), sstep(0.45f, 0.7f, cl) * 0.7f * sstep(0.0f, 0.1f, el));
+        float rh = mountainRidge(az, 1.0f, 0.22f) - 0.06f;
+        if (el < rh) { float t = sstep(rh - 0.15f, rh, el); c = mixv(mixv(V(0.12f, 0.12f, 0.15f), V(0.85f, 0.85f, 0.9f), t), c, 0.35f); }
+        if (el < -0.05f) { float cb = fbm(V(d.x * 4.0f / (-el), 1.0f, d.z * 4.0f / (-el))); c = mixv(V(0.55f, 0.55f, 0.6f), V(0.85f, 0.82f, 0.8f), cb); }
+        *glow = mul(V(1.0f, 0.7f, 0.4f), powf(sd, 40.0f) * 0.5f);
+        break; }
+    case 6: { // dawn snowy peaks
+        c = mixv(V(1.0f, 0.72f, 0.55f), V(0.32f, 0.45f, 0.75f), sstep(-0.05f, 0.55f, el));
+        float sd = fmaxf(dot(d, LT.sunDir), 0);
+        c = add(c, mul(V(1.0f, 0.8f, 0.55f), powf(sd, 10.0f) * 0.9f + powf(sd, 500.0f) * 10.0f));
+        *glow = mul(V(1.0f, 0.75f, 0.5f), powf(sd, 25.0f) * 0.8f);
+        float rh = mountainRidge(az, 7.0f, 0.38f) - 0.04f;
+        if (el < rh) {
+            float t = sstep(rh - 0.12f, rh, el);
+            v3 lit = mixv(V(0.55f, 0.58f, 0.7f), V(1.0f, 0.88f, 0.8f), sstep(0.0f, 1.0f, sinf(az * 3.0f) * 0.5f + 0.5f));
+            c = mixv(mixv(V(0.35f, 0.4f, 0.55f), lit, t), c, 0.25f);
+        }
+        float rh2 = mountainRidge(az + 1.3f, 2.0f, 0.18f) - 0.06f;
+        if (el < rh2) c = mixv(V(0.45f, 0.48f, 0.6f), c, 0.3f);
+        break; }
+    case 7: { // golden heavenly sky
+        c = mixv(V(1.0f, 0.85f, 0.6f), V(0.55f, 0.6f, 0.85f), sstep(0.0f, 0.8f, el));
+        float sd = fmaxf(dot(d, LT.sunDir), 0);
+        c = add(c, mul(V(1.0f, 0.9f, 0.7f), powf(sd, 6.0f) * 1.2f));
+        float cl = fbm(V(d.x * 2.0f / (el + 0.3f), 2.0f + gtime * 0.01f, d.z * 2.0f / (el + 0.3f)));
+        c = mixv(c, V(1.0f, 0.95f, 0.88f), sstep(0.5f, 0.75f, cl) * 0.6f);
+        // rays
+        float ray = powf(0.5f + 0.5f * sinf(az * 40.0f), 8.0f) * sd * 0.4f;
+        c = add(c, V(ray, ray * 0.9f, ray * 0.7f));
+        *glow = mul(V(1.0f, 0.85f, 0.6f), powf(sd, 8.0f) * 0.5f);
+        break; }
+    case 10: case 11: case 12: {
+        float doom = scene == 10 ? SP[4] : 0.0f;
+        if (scene == 10) c = mixv(mixv(V(0.5f, 0.78f, 1.0f), V(0.01f, 0.12f, 0.6f), sstep(-0.05f, 0.7f, el)), mixv(V(1.0f, 0.35f, 0.08f), V(0.15f, 0.02f, 0.05f), sstep(-0.05f, 0.6f, el)), doom);
+        else if (scene == 11) c = mixv(mixv(V(1.0f, 0.45f, 0.1f), V(0.7f, 0.15f, 0.3f), sstep(-0.05f, 0.18f, el)), V(0.08f, 0.02f, 0.2f), sstep(0.12f, 0.5f, el));
+        else c = mixv(mixv(V(1.0f, 0.72f, 0.35f), V(0.95f, 0.85f, 0.7f), sstep(-0.05f, 0.2f, el)), V(0.25f, 0.55f, 0.95f), sstep(0.15f, 0.7f, el));
+        if (el > 0.02f) { float cl = fbm(V(d.x * 1.8f / (el + 0.25f), 4.0f, d.z * 1.8f / (el + 0.25f) + gtime * 0.01f));
+            float m = sstep(0.55f, 0.6f, cl) * sstep(0.02f, 0.12f, el) * (1.0f - sstep(0.4f, 0.7f, el));
+            v3 cc = scene == 11 ? V(1.0f, 0.62f, 0.55f) : (scene == 12 ? V(1.0f, 0.9f, 0.8f) : mixv(V(1.0f, 1.0f, 1.0f), V(0.5f, 0.15f, 0.12f), doom));
+            c = mixv(c, cc, m * 0.85f); }
+        if (scene == 11 || scene == 12) {
+            float r1 = mountainRidge(az, scene == 11 ? 3.0f : 5.0f, 0.2f) - 0.05f, r2 = mountainRidge(az + 2.0f, 8.0f, 0.12f) - 0.06f;
+            v3 m1 = scene == 11 ? V(0.55f, 0.25f, 0.5f) : V(0.45f, 0.6f, 0.8f), m2 = scene == 11 ? V(0.4f, 0.15f, 0.4f) : V(0.3f, 0.5f, 0.45f);
+            if (el < r1) c = mixv(c, m1, 0.85f);
+            if (el < r2) c = mixv(c, m2, 0.9f);
+        }
+        v3 sd3 = norm(LT.pl[0].pos); float cs = dot(d, sd3);
+        float ang = acosf(clampf(cs, -1, 1)), R = SP[3];
+        if (R > 0.001f) {
+            v3 ax = norm(cross(sd3, V(0, 1, 0))), ay = cross(ax, sd3);
+            float pa = atan2f(dot(d, ay), dot(d, ax));
+            float wob = 1.0f + 0.035f * sinf(pa * 12.0f + gtime * 2.0f) + 0.02f * sinf(pa * 19.0f - gtime * 3.0f);
+            float rays = powf(0.5f + 0.5f * sinf(pa * 14.0f + gtime * 0.4f), 8.0f);
+            float Rw = R * wob; float oa = fmaxf(ang - Rw, 0.0f);
+            v3 hal = scene == 11 ? V(1.0f, 0.45f, 0.2f) : V(1.0f, 0.6f, 0.15f);
+            c = add(c, mul(hal, expf(-oa * 6.0f / R) * 0.5f));
+            c = add(c, mul(V(1.0f, 0.8f, 0.4f), rays * expf(-oa * 1.2f / R) * 0.35f * (scene == 11 ? 0.5f : 1.0f)));
+            float disc = sstep(R * wob * 1.01f, R * wob * 0.99f, ang);
+            float core = 1.0f - ang / (R * wob);
+            v3 sc = mixv(V(1.0f, 0.38f, 0.0f), V(1.0f, 0.8f, 0.25f), sstep(0.0f, 0.8f, core));
+            if (doom > 0) sc = mixv(sc, V(1.0f, 0.15f, 0.02f), doom * 0.7f);
+            c = mixv(c, sc, disc);
+            *glow = mul(V(1.0f, 0.55f, 0.1f), disc * 0.35f + expf(-oa * 3.0f / R) * 0.12f);
+        }
+        break; }
+    case 13: {
+        c = mixv(V(0.03f, 0.045f, 0.14f), V(0.0f, 0.004f, 0.025f), sstep(-0.05f, 0.45f, el));
+        c = add(c, starField(d, 1.2f));
+        c = add(c, mul(V(0.1f, 0.08f, 0.18f), expf(-powf((d.x * 0.5f + d.y * 0.9f - 0.45f) * 3.5f, 2))));
+        break; }
+    case 14: {
+        c = mixv(V(0.04f, 0.02f, 0.1f), V(0.0f, 0.0f, 0.015f), sstep(-0.1f, 0.5f, el));
+        float n1 = fbm(mul(d, 2.5f)), n2 = fbm(add(mul(d, 4.0f), V(5, 1, 2)));
+        c = add(c, mul(V(0.35f, 0.05f, 0.45f), sstep(0.5f, 0.8f, n1) * 0.45f));
+        c = add(c, mul(V(0.02f, 0.25f, 0.4f), sstep(0.55f, 0.85f, n2) * 0.35f));
+        c = add(c, starField(d, 1.6f));
+        v3 gd[3] = { norm(V(-0.5f, 0.45f, -0.75f)), norm(V(0.6f, 0.3f, -0.75f)), norm(V(0.1f, 0.75f, -0.65f)) };
+        for (int k = 0; k < 3; k++) {
+            v3 ax = norm(cross(gd[k], V(0, 1, 0))), ay = cross(ax, gd[k]);
+            float x = dot(d, ax), y = dot(d, ay), z = dot(d, gd[k]); if (z < 0.8f) continue;
+            float sc2 = 9.0f - k * 2.0f; x *= sc2; y *= sc2 * 1.6f;
+            float r = len2(x, y), a = atan2f(y, x);
+            float arm = powf(0.5f + 0.5f * cosf(2.0f * a - 5.0f * logf(r + 0.05f) + gtime * 0.3f), 3.0f) * expf(-r * 2.2f);
+            v3 gc = k == 0 ? V(1.0f, 0.75f, 0.5f) : (k == 1 ? V(0.6f, 0.75f, 1.0f) : V(1.0f, 0.6f, 0.9f));
+            c = add(c, mul(gc, arm * 1.2f + expf(-r * 9.0f) * 1.5f));
+        }
+        *glow = mul(c, 0.1f);
+        break; }
+    case 15: {
+        c = mixv(V(0.25f, 0.05f, 0.35f), V(0.015f, 0.01f, 0.06f), sstep(-0.05f, 0.5f, el));
+        c = add(c, starField(d, 1.0f));
+        break; }
+    default: c = mixv(V(0.6f, 0.65f, 0.7f), V(0.3f, 0.45f, 0.7f), sstep(0, 0.6f, el));
+    }
+    return c;
+}
+
+// ---------------------------- shading -----------------------------------------------
+static v3 calcNormal(v3 p, float e) {
+    int w;
+    v3 k1 = V(1, -1, -1), k2 = V(-1, -1, 1), k3 = V(-1, 1, -1), k4 = V(1, 1, 1);
+    v3 n = add(add(mul(k1, mapScene(add(p, mul(k1, e)), &w).d), mul(k2, mapScene(add(p, mul(k2, e)), &w).d)),
+               add(mul(k3, mapScene(add(p, mul(k3, e)), &w).d), mul(k4, mapScene(add(p, mul(k4, e)), &w).d)));
+    return norm(n);
+}
+static float calcAO(v3 p, v3 n) {
+    float occ = 0, sca = 1; int w;
+    for (int i = 0; i < 5; i++) {
+        float h = 0.02f + 0.07f * i;
+        float d = mapScene(add(p, mul(n, h)), &w).d;
+        occ += (h - d) * sca; sca *= 0.75f;
+    }
+    return clampf(1 - 1.8f * occ, 0.0f, 1);
+}
+static float objDist(v3 p, float *exact) {
+    float best = 1e9f, ex = 1e9f;
+    for (int i = 0; i < nobj; i++) {
+        obj *o = &objs[i]; v3 lp = toLocal(o, p);
+        float bl = len(sub(lp, o->bc)) - o->bound;
+        if (bl > 0.1f) { best = fminf(best, bl * o->s); continue; }
+        hit h = objSDF(o, lp); float d = h.d * o->s; best = fminf(best, d); if (h.m != M_NONE) ex = fminf(ex, d);
+    }
+    *exact = ex; return best;
+}
+static float softShadow(v3 ro, v3 rd, float tmax, float k) {
+    float res = 1.0f, t = 0.03f, ph = 1e10f;
+    gShadow = 1;
+    for (int i = 0; i < 80; i++) {
+        v3 p = add(ro, mul(rd, t));
+        float ex; float ho = objDist(p, &ex);
+        float he = envSDF(p).d;
+        if (ex < 1e8f && t > 0.05f) {
+            float y = ex * ex / (2.0f * ph); float dd = sqrtf(fmaxf(ex * ex - y * y, 0));
+            res = fminf(res, k * dd / fmaxf(t - y, 1e-4f));
+            ph = ex;
+        } else ph = 1e10f;
+        if (t > 0.15f) res = fminf(res, 30.0f * he / t);
+        if ((he < 0.0015f && t > 0.15f) || (ex < 0.0008f && t > 0.08f)) { gShadow = 0; return 0.0f; }
+        float h = fminf(he, ho);
+        t += clampf(h, 0.01f, 0.25f);
+        if (res < 0.005f || t > tmax) break;
+    }
+    gShadow = 0;
+    res = clampf(res, 0, 1);
+    return res * res * (3 - 2 * res);
+}
+static int curObj; // object index for shading
+static void materialProps(int m, v3 p, v3 n, int which, v3 *alb, float *rough, float *metal, v3 *emis, float *sheen) {
+    *rough = 0.6f; *metal = 0; *emis = V(0, 0, 0); *sheen = 0;
+    switch (m) {
+    case M_FUR: {
+        const obj *o = &objs[which]; const dogStyle *s = &DS[(int)o->prm]; const dogRig *r = &o->rig;
+        v3 lp = toLocal(o, p);
+        v3 c = s->c1;
+        v3 hp = headLocal(r, lp);
+        float hL = s->headL, hW = s->headW;
+        float onHead = sstep(hL + s->muzL + 0.06f, hL + s->muzL, len(hp)) * sstep(-0.02f, 0.03f, len(sub(lp, r->N0)) - len(sub(lp, r->Hc)) + 0.02f);
+        float yb = r->chest.y, cbot = r->chestBot;
+        float belly = sstep(yb - (yb - cbot) * 0.35f, cbot + 0.01f, lp.y) * sstep(0.02f, 0.06f, lp.y);
+        float chestF = sstep(r->chest.z, r->chest.z + r->rc.z * 0.8f, lp.z) * sstep(yb + 0.03f, yb - 0.05f, lp.y);
+        float socks = sstep(s->Hw * 0.28f, s->Hw * 0.16f, lp.y);
+        float muz = onHead * sstep(hL * 0.32f, hL * 0.5f, hp.z) * sstep(hW * 0.05f, -hW * 0.25f, hp.y);
+        float earZ = onHead * sstep(hW * 0.25f, hW * 0.45f, hp.y) * sstep(hW * 0.5f, hW * 0.7f, fabsf(hp.x)) * sstep(hL * 0.15f, 0.0f, hp.z);
+        if (s->pattern == 1 || s->pattern == 5) {
+            float blaze = onHead * sstep(hW * 0.16f, hW * 0.08f, fabsf(hp.x)) * sstep(hL * 0.05f, hL * 0.3f, hp.z) * sstep(-hW * 0.1f, hW * 0.2f, hp.y);
+            float w = fmaxf(fmaxf(chestF, belly), fmaxf(socks, fmaxf(muz, blaze)));
+            if (s->pattern == 5) w = fmaxf(chestF * 0.95f, fmaxf(socks * 0.8f, muz * 0.5f));
+            c = mixv(c, s->c2, clampf(w, 0, 1));
+            c = mixv(c, s->c3, sstep(r->top - 0.08f, r->top, lp.y) * (1 - w) * 0.7f);
+        } else if (s->pattern == 2) {
+            c = mixv(c, s->c3, earZ);
+            c = mixv(c, s->c2, belly * 0.6f);
+        } else if (s->pattern == 3) {
+            c = mixv(c, s->c3, sstep(-0.03f, 0.05f, lp.y - (r->top - 0.06f)) * 0.85f);
+            c = mixv(c, s->c2, fmaxf(belly, fmaxf(muz * 0.8f, chestF * 0.6f)));
+        } else if (s->pattern == 4) {
+            c = mixv(c, s->c3, onHead * sstep(hW * 0.2f, -hW * 0.25f, hp.y) * sstep(hW * 0.55f, hW * 0.7f, fabsf(hp.x)) * 0.8f);
+            c = mixv(c, s->c2, fmaxf(belly, chestF) * 0.75f);
+        } else if (s->pattern == 0 && s->coat == 2) {
+            c = mixv(c, s->c3, fmaxf(earZ, muz * 0.5f));
+        }
+        float age = o->q[17];
+        if (age > 0.01f) c = mixv(c, V(0.7f, 0.68f, 0.64f), age * fmaxf(muz, onHead * sstep(hL * 0.1f, hL * 0.4f, hp.z) * 0.6f));
+        float bl = o->q[16];
+        if (bl > 0.01f) c = mixv(c, V(0.2f, 0.025f, 0.02f), 0.8f * bl * onHead * sstep(hL * 0.35f, hL * 0.6f, hp.z) * sstep(0.0f, -hW * 0.45f, hp.y) * (0.6f + 0.4f * vnoise(mul(lp, 50.0f))));
+        // hair strands in shading (flow mostly along body z, along legs y)
+        float legness = sstep(cbot + 0.02f, cbot - 0.06f, lp.y);
+        v3 fq = legness > 0.5f ? V(lp.x * 260.0f, lp.y * 40.0f, lp.z * 260.0f) : V(lp.x * 260.0f, lp.y * 200.0f, lp.z * 45.0f);
+        if (onHead > 0.5f) fq = V(hp.x * 260.0f, hp.y * 200.0f, hp.z * 60.0f);
+        float strand = s->coat == 0 ? 0.0f : vnoise(fq);
+        float fv = s->coat == 0 ? 0.94f + 0.1f * vnoise(mul(lp, 30.0f)) : (0.82f + 0.3f * strand) * (0.9f + 0.2f * vnoise(mul(lp, 12.0f)));
+        c = mul(c, fv);
+        if ((int)o->prm == 5 && onHead > 0.5f) {
+            float lip = sstep(hL * 0.45f, hL * 0.6f, hp.z) * sstep(-hW * 0.45f, -hW * 0.52f, hp.y) * sstep(-hW * 0.62f, -hW * 0.55f, hp.y) * sstep(s->muzR * 0.3f, s->muzR * 0.6f, fabsf(hp.x));
+            if (lip > 0.1f) { c = mixv(c, V(1.0f, 0.65f, 0.15f), lip); *metal = lip; }
+        }
+        *alb = c; *rough = s->coat == 0 ? 0.32f : 0.8f; *sheen = s->coat == 0 ? 0.08f : (s->coat == 4 ? 0.4f : (s->coat == 3 ? 0.18f : 0.25f));
+        float gl = o->q[14];
+        if (gl > 0.0f) *emis = mul(V(1.0f, 0.85f, 0.5f), gl * 3.0f);
+        break; }
+    case M_NOSE: *alb = V(0.03f, 0.025f, 0.025f); *rough = 0.45f; break;
+    case M_EYE: if (which >= 0 && objs[which].type == 20 && objs[which].prm > 7.5f) { *alb = V(0.05f, 0.02f, 0.0f); *emis = objs[which].prm < 8.5f ? V(2.5f, 0.8f, 0.05f) : V(0.6f, 1.6f, 2.5f); break; }
+    *alb = V(0.03f, 0.02f, 0.015f); *rough = 0.03f; if (which >= 0 && objs[which].type == 20 && (int)objs[which].prm == 5) { *alb = V(0.06f, 0.03f, 0.01f); *rough = 0.12f; } break;
+    case M_EYEW: *alb = V(0.9f, 0.9f, 0.9f); *rough = 0.1f; break;
+    case M_TONGUE: *alb = V(0.75f, 0.25f, 0.3f); *rough = 0.25f; break;
+    case M_TEETH: case M_WHITE: *alb = V(0.9f, 0.88f, 0.82f); *rough = 0.3f; break;
+    case M_FEATHER: {
+        const obj *o = &objs[which]; const dogRig *r = &o->rig;
+        v3 lp = toLocal(o, p);
+        int side = lp.x > 0 ? 1 : 0;
+        float t = clampf(len(sub(lp, r->Wr[side])) / (0.95f * DS[(int)o->prm].Hw), 0, 1);
+        float barb = 0.85f + 0.3f * vnoise(V(lp.x * 300.0f, lp.y * 300.0f, lp.z * 40.0f));
+        v3 c = mixv(V(0.32f, 0.17f, 0.06f), V(0.85f, 0.6f, 0.2f), sstep(0.15f, 0.85f, t));
+        c = mixv(c, V(0.12f, 0.07f, 0.04f), sstep(0.88f, 1.0f, t) * 0.7f);
+        *alb = mul(c, barb); *rough = 0.45f; *sheen = 0.5f; *metal = 0.2f * sstep(0.3f, 0.8f, t);
+        if (o->q[14] > 0) *emis = mul(V(1.0f, 0.8f, 0.4f), o->q[14] * 2.0f);
+        break; }
+    case M_GOLD: if (scene >= 10) { *alb = V(1.0f, 0.68f, 0.08f); *metal = 0.25f; *rough = 0.3f; *sheen = 0.3f; break; } *alb = V(1.0f, 0.66f, 0.2f); *metal = 1; *rough = 0.22f; break;
+    case M_IRON: {
+        float rust = sstep(0.55f, 0.8f, vnoise(mul(p, 18.0f)));
+        *alb = mixv(V(0.25f, 0.25f, 0.27f), V(0.3f, 0.14f, 0.06f), rust * 0.6f); *metal = 1.0f - rust * 0.7f; *rough = 0.35f + 0.4f * rust;
+        if (scene == 5 && SP[4] > 0.01f) { // white-hot renewal
+            *emis = mul(V(1.0f, 0.45f, 0.1f), SP[4] * 4.0f);
+        }
+        break; }
+    case M_STEEL: *alb = V(0.85f, 0.86f, 0.9f); *metal = 1; *rough = 0.12f; break;
+    case M_STONE: {
+        float b = vnoise(mul(p, 3.0f)), f = vnoise(mul(p, 25.0f));
+        *alb = mul(scene == 2 ? V(0.55f, 0.45f, 0.35f) : V(0.3f, 0.28f, 0.26f), 0.7f + 0.3f * b + 0.15f * f); *rough = 0.85f;
+        break; }
+    case M_MARBLE: { float v = vnoise(mul(p, 6.0f)); *alb = mul(V(0.85f, 0.8f, 0.72f), 0.85f + 0.2f * v); *rough = 0.35f; break; }
+    case M_WOOD: {
+        float g = 0.5f + 0.5f * sinf((p.x + p.z) * 40.0f + 6.0f * vnoise(mul(p, 4.0f)));
+        *alb = mul(V(0.32f, 0.19f, 0.1f), 0.7f + 0.35f * g); *rough = 0.65f; break; }
+    case M_DIRT: { float a = fbm(mul(p, 3.0f)); *alb = mul(scene == 2 ? V(0.42f, 0.32f, 0.22f) : V(0.2f, 0.16f, 0.12f), 0.65f + 0.6f * a); *rough = 0.95f; break; }
+    case M_SAND: { float a = fbm(mul(p, 2.5f)); *alb = mul(V(0.5f, 0.42f, 0.32f), 0.7f + 0.5f * a); *rough = 0.95f; break; }
+    case M_SNOW: {
+        float rk = sstep(0.75f, 0.5f, n.y);
+        *alb = mixv(V(0.9f, 0.92f, 0.97f), V(0.25f, 0.24f, 0.25f), rk); *rough = 0.6f; *sheen = 0.2f; break; }
+    case M_ROCK: {
+        float b = fbm(mul(p, 1.5f)), f = vnoise(mul(p, 20.0f));
+        v3 base = scene == 3 ? V(0.12f, 0.13f, 0.14f) : (scene == 4 ? V(0.3f, 0.26f, 0.22f) : V(0.3f, 0.29f, 0.28f));
+        *alb = mul(base, 0.55f + 0.6f * b + 0.2f * f);
+        if (scene == 5 || scene == 6) { float snow = sstep(0.72f, 0.92f, n.y + 0.35f * (b - 0.5f) + 0.15f * (f - 0.5f)); *alb = mixv(*alb, V(0.72f, 0.74f, 0.8f), snow); }
+        if (scene == 4) { float moss = sstep(0.55f, 0.75f, vnoise(mul(p, 3.0f))) * sstep(0.4f, 0.9f, n.y) * SP[1]; *alb = mixv(*alb, V(0.15f, 0.22f, 0.08f), moss * 0.7f); }
+        *rough = 0.85f; break; }
+    case M_HAY: {
+        float s = vnoise(V(p.x * 60.0f, p.y * 15.0f, p.z * 60.0f));
+        float dung = sstep(0.55f, 0.7f, vnoise(mul(p, 5.0f)));
+        *alb = mixv(mul(V(0.6f, 0.45f, 0.2f), 0.6f + 0.5f * s), V(0.18f, 0.12f, 0.07f), dung * 0.7f); *rough = 0.9f; break; }
+    case M_PLANT: { float v = vnoise(mul(p, 12.0f)); *alb = mul(scene == 2 ? V(0.22f, 0.28f, 0.14f) : V(0.12f, 0.25f, 0.07f), 0.6f + 0.6f * v); *rough = 0.8f; *sheen = 0.2f; break; }
+    case M_SKIN: case M_BEARD: case M_HAIR: case M_CLOTH: case M_CLOTH2: case M_BOOT: case M_MOUTH: {
+        int id = (which >= 0 && (objs[which].type == 21 || objs[which].type == 27)) ? (int)objs[which].prm : 0;
+        const charStyle *cs = &CS[id];
+        if (which >= 0 && objs[which].type == 28) { *alb = V(0.95f, 0.75f, 0.62f); *rough = 0.5f; break; }
+        if (scene == 1 && which < 0) { *alb = V(0.45f, 0.08f, 0.06f); *rough = 0.8f; break; } // rug / banner in chamber
+        if (scene == 2 && which < 0) { *alb = V(0.55f, 0.3f, 0.16f); *rough = 0.6f; break; } // amphora
+        if (scene == 7 && which < 0) { *alb = V(0.7f, 0.1f, 0.1f); *rough = 0.5f; break; }
+        *alb = m == M_SKIN ? cs->skin : m == M_BEARD ? cs->beard : m == M_HAIR ? cs->hair : m == M_CLOTH ? cs->cloth : m == M_CLOTH2 ? cs->cloth2 : m == M_MOUTH ? V(0.25f, 0.03f, 0.04f) : cs->boot;
+        *rough = (m == M_SKIN) ? 0.5f : 0.75f;
+        if (m == M_BEARD || m == M_HAIR) *alb = mul(*alb, 0.85f + 0.3f * vnoise(mul(p, 60.0f)));
+        if (which >= 0 && objs[which].type == 27) { *alb = mul(*alb, 0.5f); *emis = mul(V(0.25f, 0.6f, 0.75f), 0.45f * objs[which].q[18]); }
+        if (which >= 0 && objs[which].type == 21 && id == 7) { *emis = mul(V(1.0f, 0.85f, 0.55f), 0.8f * objs[which].q[18]); }
+        break; }
+    case M_GEM: *alb = V(0.9f, 0.05f, 0.1f); *rough = 0.05f; *emis = V(0.15f, 0.0f, 0.02f); break;
+    case M_BLANKET: *alb = V(0.85f, 0.8f, 0.68f); *rough = 0.9f; *sheen = 0.3f; break;
+    case M_CLOUD: { float v = fbm(mul(p, 1.5f)); *alb = mul(V(1.0f, 0.95f, 0.88f), 0.85f + 0.2f * v); *rough = 1.0f; *sheen = 0.6f; break; }
+    case M_BONE: *alb = V(0.8f, 0.75f, 0.65f); break;
+    default:
+        if (m >= M_PAL) { int k = m - M_PAL; *alb = PAL[k]; *rough = PALR[k]; if (PALE[k]) *emis = mul(PAL[k], 3.0f); if (k == P_CLOUD) *sheen = 0.3f; if (k == P_HFUR) *sheen = 0.25f; break; }
+        *alb = V(0.5f, 0.5f, 0.5f);
+    }
+}
+static v3 ambientSky(v3 n) { return mixv(LT.gndCol, LT.skyCol, n.y * 0.5f + 0.5f); }
+
+static v3 shadePoint0(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale);
+static v3 shadePoint(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
+    if (scene == 15 && which < 0) { // lineup floor: dark with a faint glowing grid
+        *glow = V(0, 0, 0);
+        float gx = fabsf(fmodf(fabsf(p.x), 1.0f) - 0.5f), gz = fabsf(fmodf(fabsf(p.z), 1.0f) - 0.5f);
+        float line = sstep(0.47f, 0.5f, fmaxf(gx, gz)) * expf(-len2(p.x - 3.0f, p.z) * 0.08f);
+        return add(V(0.02f, 0.01f, 0.05f), mul(V(0.4f, 0.2f, 0.9f), line * 0.5f));
+    }
+    if (scene != 15 || which < 0) return shadePoint0(p, rd, m, which, glow, pixScale);
+    float fill = clampf(SP[which < 8 ? which : 7], 0, 1);
+    v3 col = V(0, 0, 0);
+    if (fill > 0.001f) col = mul(shadePoint0(p, rd, m, which, glow, pixScale), fill); else *glow = V(0, 0, 0);
+    v3 n = calcNormal(p, fmaxf(0.0008f, pixScale * 0.6f));
+    float rim = powf(1.0f - clampf(-dot(n, rd), 0, 1), 3.0f);
+    col = add(col, mul(V(0.55f, 0.35f, 1.0f), rim * 0.6f * (1.0f - fill)));
+    return col;
+}
+static v3 shadePoint0(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
+    v3 n = calcNormal(p, fmaxf(0.0008f, pixScale * 0.6f));
+    v3 alb, emis; float rough, metal, sheen;
+    materialProps(m, p, n, which, &alb, &rough, &metal, &emis, &sheen);
+    *glow = V(0, 0, 0);
+    if (m == M_GLOWSOUL) { *glow = mul(emis, 0.5f); return emis; }
+    if (m >= M_PAL && PALE[m - M_PAL]) { float ndv0 = clampf(-dot(n, rd), 0, 1); v3 e = mul(mixv(V(1.0f, 0.3f, 0.02f), V(1.0f, 0.85f, 0.35f), powf(ndv0, 0.6f)), 1.6f); *glow = mul(e, 0.18f); return e; }
+    if (m == M_FLAME) { v3 lp = which >= 0 ? toLocal(&objs[which], p) : p; float k = clampf((lp.y - 0.1f) / 0.2f, 0, 1);
+        v3 fc = mixv(V(3.0f, 1.6f, 0.5f), V(1.6f, 0.35f, 0.05f), k); *glow = mul(fc, 0.6f); return fc; }
+#ifdef NOAO
+    float ao = 1.0f;
+#else
+    float ao = calcAO(p, n);
+#endif
+    float ndv = clampf(-dot(n, rd), 0, 1);
+    v3 F0 = metal > 0.5f ? alb : V(0.04f, 0.04f, 0.04f);
+    float fres = powf(1 - ndv, 5);
+    v3 F = add(F0, mul(sub(V(1, 1, 1), F0), fres * (1 - rough * 0.7f)));
+    // sun
+    float ndl = dot(n, LT.sunDir);
+    v3 col = V(0, 0, 0);
+    v3 sunC = LT.sunCol;
+    float wrap = (m == M_FUR || m == M_SKIN || m == M_CLOTH || m == M_CLOTH2) ? 0.25f : 0.0f;
+    float dif = clampf((ndl + wrap) / (1 + wrap), 0, 1);
+    float sh = 1.0f;
+#ifndef NOSHADOW
+    if (dif > 0.001f && len(sunC) > 0.05f) sh = softShadow(add(p, mul(n, (m == M_FUR || m == M_BEARD || m == M_HAIR || m == M_HAY || m == M_PLANT) ? 0.04f : 0.01f)), LT.sunDir, 12.0f, 6.0f);
+#endif
+    v3 hvec = norm(sub(LT.sunDir, rd));
+    float spec = powf(fmaxf(dot(n, hvec), 0), 2.0f / (rough * rough * rough + 0.002f)) * (1.0f - rough * 0.6f);
+    col = add(col, mul(vmul(sunC, mul(alb, (1 - metal))), dif * sh));
+    col = add(col, mul(vmul(sunC, F), spec * sh * dif * 1.5f));
+    // ambient
+    v3 amb = ambientSky(n);
+    col = add(col, mul(vmul(amb, mul(alb, 1 - metal)), ao * 1.2f));
+    // env reflection for metals
+    if (metal > 0.1f || rough < 0.3f) {
+        v3 refl = sub(rd, mul(n, 2 * dot(rd, n)));
+        v3 gtmp; v3 e = sky(refl, &gtmp);
+        e = mixv(e, ambientSky(refl), clampf(rough * 1.5f, 0, 1));
+        col = add(col, mul(vmul(F, e), ao * (metal > 0.5f ? 1.0f : 0.4f)));
+    }
+    // point lights
+    for (int i = 0; i < LT.npl; i++) {
+        v3 lv = sub(LT.pl[i].pos, p); float dl = len(lv); v3 l = mul(lv, 1.0f / dl);
+        float nl = clampf((dot(n, l) + wrap) / (1 + wrap), 0, 1);
+        if (nl <= 0) continue;
+        float att = 1.0f / (1.0f + dl * dl * 0.6f);
+        float s2 = 1.0f;
+        if (LT.pl[i].shadow) s2 = softShadow(add(p, mul(n, 0.01f)), l, dl - 0.05f, 8.0f);
+        v3 hv = norm(sub(l, rd)); float sp2 = powf(fmaxf(dot(n, hv), 0), 2.0f / (rough * rough * rough + 0.002f)) * (1 - rough * 0.6f);
+        col = add(col, mul(vmul(LT.pl[i].col, add(mul(alb, (1 - metal) * nl), mul(F, sp2 * nl))), att * s2));
+    }
+    // sheen / rim (fur, cloth)
+    if (sheen > 0) {
+        float rim = powf(1 - ndv, 3.0f);
+        col = add(col, mul(vmul(add(LT.sunCol, mul(amb, 2.0f)), alb), rim * sheen * 0.8f * (0.3f + 0.7f * sh)));
+    }
+    // subsurface-ish for skin/tongue/ears backlit
+    if (m == M_TONGUE || m == M_SKIN) col = add(col, mul(vmul(alb, LT.sunCol), clampf(-ndl, 0, 1) * 0.12f));
+    // water caustic tint for underworld near river
+    if (scene == 3) { float riv = sstep(1.5f, 0.0f, p.y + 0.0f) * sstep(3.0f, 0.5f, fabsf(p.x)); col = add(col, mul(vmul(alb, V(0.1f, 0.6f, 0.55f)), riv * (0.6f + 0.4f * vnoise(V(p.x * 4.0f, gtime, p.z * 4.0f))))); }
+    if (m >= M_PAL) { float rim = powf(1 - ndv, 3.0f); col = add(col, mul(V(1.0f, 0.85f, 0.65f), rim * 0.45f * (m == PM(P_CLOUD) ? 0.4f : 1.0f))); }
+    col = add(col, emis);
+    *glow = mul(emis, 0.35f);
+    if (m == M_GOLD) *glow = add(*glow, mul(col, 0.06f));
+    return col;
+}
+
+// ---------------------------- raymarch ------------------------------------------------
+static inline float aces(float x) { float a = 2.51f, b = 0.03f, c = 2.43f, d = 0.59f, e = 0.14f; return clampf((x * (a * x + b)) / (x * (c * x + d) + e), 0, 1); }
+static inline uint8_t toSRGB(float x) { x = clampf(x, 0, 1); x = x <= 0.0031308f ? 12.92f * x : 1.055f * powf(x, 1 / 2.4f) - 0.055f; return (uint8_t)(x * 255.0f + 0.5f); }
+
+static int march(v3 ro, v3 rd, float pixAng, float tmax, float *tOut, int *mOut, int *wOut) {
+    float t = 0.02f;
+    for (int i = 0; i < 260; i++) {
+        v3 p = add(ro, mul(rd, t)); int w;
+        hit h = mapScene(p, &w);
+        float eps = pixAng * t * 0.4f + 0.0004f;
+        if (h.d < eps && h.m != M_NONE) { *tOut = t; *mOut = h.m; *wOut = w; return 1; }
+        t += fmaxf(h.d * 0.85f, eps * 0.5f);
+        if (t > tmax) break;
+    }
+    *tOut = t; *mOut = M_NONE; *wOut = -1; return 0;
+}
+static float waterLevel(void) { return (scene == 3 || scene == 13 || scene == 14) ? 0.0f : (scene == 2 ? -0.6f : -1e9f); }
+
+static void renderPixel(v3 ro, v3 rd, float pixAng, v3 *outC, v3 *outG, float *outD) {
+    float t; int m, w;
+    float tmax = 60.0f;
+    int hitS = march(ro, rd, pixAng, tmax, &t, &m, &w);
+    v3 col, glow = V(0, 0, 0);
+    float wl = waterLevel();
+    float tw = (wl > -1e8f && rd.y < -1e-4f) ? (wl - ro.y) / rd.y : 1e9f;
+    if (tw > 0 && tw < (hitS ? t : 1e9f) && scene == 3) {
+        // glowing underworld river
+        v3 pw = add(ro, mul(rd, tw));
+        float e = 0.03f;
+        float h0 = fbm(V(pw.x * 1.5f, gtime * 0.3f, pw.z * 1.5f - gtime * 0.6f));
+        float hx = fbm(V((pw.x + e) * 1.5f, gtime * 0.3f, pw.z * 1.5f - gtime * 0.6f));
+        float hz = fbm(V(pw.x * 1.5f, gtime * 0.3f, (pw.z + e) * 1.5f - gtime * 0.6f));
+        v3 nw = norm(V(-(hx - h0) / e * 0.05f, 1, -(hz - h0) / e * 0.05f));
+        v3 rr = sub(rd, mul(nw, 2 * dot(rd, nw)));
+        float t2; int m2, w2; v3 rc;
+        if (march(add(pw, mul(nw, 0.02f)), rr, pixAng * 2, 30.0f, &t2, &m2, &w2)) { v3 g2; rc = shadePoint(add(add(pw, mul(nw, 0.02f)), mul(rr, t2)), rr, m2, w2, &g2, pixAng * t2); glow = add(glow, mul(g2, 0.5f)); }
+        else { v3 g2; rc = sky(rr, &g2); }
+        float fres = 0.05f + 0.95f * powf(1 - clampf(-dot(rd, nw), 0, 1), 5);
+        float glowW = 0.5f + 0.5f * fbm(V(pw.x * 0.8f, gtime * 0.2f, pw.z * 0.8f - gtime * 0.4f));
+        v3 body = mul(V(0.03f, 0.3f, 0.3f), 0.15f + 0.5f * glowW * glowW);
+        col = add(mul(rc, fres), mul(body, 1 - fres));
+        glow = add(glow, mul(V(0.03f, 0.3f, 0.3f), glowW * glowW * 0.3f));
+        t = tw; hitS = 1; m = M_WATER;
+    } else if (tw > 0 && tw < (hitS ? t : 1e9f) && scene == 2) {
+        v3 pw = add(ro, mul(rd, tw));
+        float nn = vnoise(V(pw.x * 2.0f, gtime * 0.4f, pw.z * 2.0f));
+        v3 nw = norm(V((nn - 0.5f) * 0.1f, 1, (vnoise(V(pw.x * 2.0f + 5, gtime * 0.4f, pw.z * 2.0f)) - 0.5f) * 0.1f));
+        v3 rr = sub(rd, mul(nw, 2 * dot(rd, nw))); v3 g2; v3 rc = sky(rr, &g2);
+        float fres = 0.1f + 0.9f * powf(1 - clampf(-dot(rd, nw), 0, 1), 5);
+        col = add(mul(rc, fres), mul(V(0.05f, 0.1f, 0.15f), 1 - fres)); glow = mul(g2, fres);
+        t = tw; hitS = 1; m = M_WATER;
+    } else if (tw > 0 && tw < (hitS ? t : 1e9f) && (scene == 13 || scene == 14)) {
+        v3 pw = add(ro, mul(rd, tw));
+        float wv = 0.5f + 0.25f * sinf(pw.x * 2.0f + gtime * 1.5f) * sinf(pw.z * 1.7f - gtime * 1.2f) + 0.25f * (vnoise(V(pw.x * 3.0f, gtime * 0.5f, pw.z * 3.0f)) - 0.5f) * 2.0f;
+        v3 nw = norm(V(0.06f * cosf(pw.x * 2.0f + gtime * 1.5f), 1, 0.06f * cosf(pw.z * 1.7f - gtime * 1.2f) + 0.04f * (wv - 0.5f)));
+        v3 rr = sub(rd, mul(nw, 2 * dot(rd, nw)));
+        float t2; int m2, w2; v3 rc, g2 = V(0, 0, 0);
+        if (march(add(pw, mul(nw, 0.02f)), rr, pixAng * 2, 40.0f, &t2, &m2, &w2)) rc = shadePoint(add(add(pw, mul(nw, 0.02f)), mul(rr, t2)), rr, m2, w2, &g2, pixAng * t2);
+        else rc = sky(rr, &g2);
+        float fres = 0.08f + 0.92f * powf(1 - clampf(-dot(rd, nw), 0, 1), 4);
+        v3 body = scene == 13 ? V(0.02f, 0.06f, 0.18f) : mul(V(0.05f, 0.45f, 0.85f), 0.25f + 0.6f * wv * wv);
+        col = add(mul(rc, fres), mul(body, 1 - fres));
+        glow = mul(g2, fres * 0.8f);
+        if (scene == 14) glow = add(glow, mul(V(0.05f, 0.4f, 0.8f), wv * wv * 0.25f));
+        t = tw; hitS = 1; m = M_WATER;
+    } else if (hitS) {
+        v3 p = add(ro, mul(rd, t));
+        col = shadePoint(p, rd, m, w, &glow, pixAng * t);
+    } else {
+        col = sky(rd, &glow); t = 1e4f;
+    }
+    // fog
+    if (m != M_NONE || hitS) {
+        float f = 1.0f - expf(-LT.fogD * fmaxf(t - 1.0f, 0));
+        float sunAmt = powf(fmaxf(dot(rd, LT.sunDir), 0), 8.0f);
+        v3 fc = add(LT.fogCol, mul(LT.sunCol, sunAmt * 0.15f));
+        col = mixv(col, fc, f);
+        glow = mul(glow, 1 - f);
+    }
+    // volumetric-ish glow from point lights (halo)
+    for (int i = 0; i < LT.npl; i++) {
+        v3 lp = sub(LT.pl[i].pos, ro); float tc = dot(lp, rd);
+        if (tc < 0 || tc > t) continue;
+        float d2 = len(sub(lp, mul(rd, tc)));
+        float hal = expf(-d2 * d2 / (LT.pl[i].rad * LT.pl[i].rad + 0.02f)) * 0.08f;
+        glow = add(glow, mul(LT.pl[i].col, hal));
+    }
+    *outC = col; *outG = glow; *outD = t;
+}
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
+static v3 R_ro, R_fw, R_rt, R_up; static float R_th, R_aspect, R_pix; static int R_W, R_H;
+static uint8_t *R_buf, *R_gbuf, *R_dbuf;
+static void renderRow(int y) {
+    int W = R_W, H = R_H; float th = R_th, aspect = R_aspect;
+    for (int x = 0; x < W; x++) {
+        float u = (2 * (x + 0.5f) / W - 1) * aspect * th, v = (1 - 2 * (y + 0.5f) / H) * th;
+        v3 rd = norm(add(R_fw, add(mul(R_rt, u), mul(R_up, v))));
+        v3 c, g; float d;
+        renderPixel(R_ro, rd, R_pix, &c, &g, &d);
+        size_t idx = (size_t)y * W + x;
+        float ex = LT.exposure;
+        R_buf[idx * 3 + 0] = toSRGB(aces(c.x * ex)); R_buf[idx * 3 + 1] = toSRGB(aces(c.y * ex)); R_buf[idx * 3 + 2] = toSRGB(aces(c.z * ex));
+        R_gbuf[idx * 3 + 0] = (uint8_t)(clampf(g.x * 0.5f, 0, 1) * 255); R_gbuf[idx * 3 + 1] = (uint8_t)(clampf(g.y * 0.5f, 0, 1) * 255); R_gbuf[idx * 3 + 2] = (uint8_t)(clampf(g.z * 0.5f, 0, 1) * 255);
+        float dd = clampf(logf(1.0f + d) / logf(61.0f), 0, 1);
+        R_dbuf[idx] = (uint8_t)(dd * 255);
+    }
+}
+#ifdef _WIN32
+static volatile LONG R_next;
+static DWORD WINAPI rowWorker(LPVOID p) { (void)p; for (;;) { LONG y = InterlockedIncrement(&R_next) - 1; if (y >= R_H) break; renderRow((int)y); } return 0; }
+static void renderAll(void) {
+    static int nt = 0; if (!nt) { SYSTEM_INFO si; GetSystemInfo(&si); nt = si.dwNumberOfProcessors; if (nt < 1) nt = 1; if (nt > 64) nt = 64; }
+    HANDLE hs[64]; R_next = 0;
+    for (int i = 0; i < nt; i++) hs[i] = CreateThread(NULL, 0, rowWorker, NULL, 0, NULL);
+    WaitForMultipleObjects(nt, hs, TRUE, INFINITE);
+    for (int i = 0; i < nt; i++) CloseHandle(hs[i]);
+}
+#else
+static void renderAll(void) {
+    #pragma omp parallel for schedule(dynamic, 2)
+    for (int y = 0; y < R_H; y++) renderRow(y);
+}
+#endif
+
+int main(void) {
+#ifdef _WIN32
+    _setmode(_fileno(stdout), _O_BINARY);
+#endif
+    initDogs(); initChars(); initPal();
+    static char line[16384];
+    uint8_t *buf = NULL, *gbuf = NULL, *dbuf = NULL; int bw = 0, bh = 0;
+    while (fgets(line, sizeof line, stdin)) {
+        int W, H, n, off; float cx, cy, cz, tx, ty, tz, fov; char *s = line;
+        if (sscanf(s, "%d %d %f %f %f %f %f %f %f %d %f%n", &W, &H, &cx, &cy, &cz, &tx, &ty, &tz, &fov, &scene, &gtime, &off) < 11) continue;
+        s += off;
+        for (int k = 0; k < 8; k++) { sscanf(s, "%f%n", &SP[k], &off); s += off; }
+        sscanf(s, "%d%n", &n, &off); s += off; nobj = n > MAXOBJ ? MAXOBJ : n;
+        for (int i = 0; i < nobj; i++) {
+            obj *o = &objs[i];
+            sscanf(s, "%d %f %f %f %f %f %f %f %d%n", &o->type, &o->pos.x, &o->pos.y, &o->pos.z, &o->yaw, &o->pitch, &o->s, &o->prm, &o->nq, &off); s += off;
+            for (int k = 0; k < 20; k++) o->q[k] = 0;
+            o->q[10] = 1; // dog eyes open default
+            if (o->type == 21 || o->type == 27) o->q[5] = 1;
+            for (int k = 0; k < o->nq && k < 20; k++) { sscanf(s, "%f%n", &o->q[k], &off); s += off; }
+            o->bc = V(0, 0, 0);
+            switch (o->type) {
+                case 20: { const dogStyle *ds = &DS[(int)o->prm]; buildDogRig(ds, o->q, &o->rig);
+                           o->bc = V(0, ds->Hw * 0.55f, 0.05f); o->bound = ds->Lb * 0.5f + ds->neckL + ds->headL + ds->muzL + ds->Hw * 0.6f + 0.15f + (ds->wings ? 0.6f * ds->Hw : 0); break; }
+                case 21: case 27: o->bound = 1.6f; o->bc = V(0, 1.1f, 0); if (o->q[8] > 0.5f || o->prm > 12.5f) o->bound = 2.4f; break;
+                case 22: o->bc = mul(V(o->q[0], o->q[1], o->q[2]), 0.5f); o->bound = 0.5f * len(V(o->q[0], o->q[1], o->q[2])) + o->q[6] + 0.2f; break;
+                case 23: o->bound = 0.8f; o->bc = V(0, 0.3f, 0); break;
+                case 24: o->bound = 0.5f; break;
+                case 25: o->bound = 1.0f; o->bc = V(0, 0.3f, 0); break;
+                case 26: o->bound = 2.8f; o->bc = V(0, 1.9f, 0.2f); break;
+                case 28: o->bound = 0.4f; break;
+                case 29: o->bound = 1.0f; o->bc = V(0, 0.5f, 0); break;
+                case 30: o->bound = 0.75f; o->bc = V(0, 0.45f, -0.1f); break;
+                case 31: o->bound = 1.1f; break;
+                case 32: o->bound = 1.3f; o->bc = V(0, 0.3f, 0); break;
+                case 33: o->bound = 6.5f; o->bc = V(0, 0.5f, 0); break;
+                case 34: o->bound = 1.05f; break;
+                case 35: o->bound = 3.4f; o->bc = V(0.3f, 1.2f, 0); break;
+                case 36: o->bound = 0.4f; break;
+                default: o->bound = 1.0f;
+            }
+        }
+        setupLighting();
+        if (W != bw || H != bh) { free(buf); free(gbuf); free(dbuf); buf = malloc((size_t)W * H * 3); gbuf = malloc((size_t)W * H * 3); dbuf = malloc((size_t)W * H); bw = W; bh = H; }
+        v3 ro = V(cx, cy, cz);
+        v3 fw = norm(sub(V(tx, ty, tz), ro));
+        v3 rt = norm(cross(fw, V(0, 1, 0)));
+        v3 up = cross(rt, fw);
+        float th = tanf(fov * 0.5f * 3.14159265f / 180.0f);
+        float aspect = (float)W / H, pixAng = 2 * th / H;
+        R_ro = ro; R_fw = fw; R_rt = rt; R_up = up; R_th = th; R_aspect = aspect; R_pix = pixAng; R_W = W; R_H = H;
+        R_buf = buf; R_gbuf = gbuf; R_dbuf = dbuf;
+        renderAll();
+        fwrite(buf, 1, (size_t)W * H * 3, stdout); fwrite(gbuf, 1, (size_t)W * H * 3, stdout); fwrite(dbuf, 1, (size_t)W * H, stdout);
+        fflush(stdout);
+    }
+    return 0;
+}

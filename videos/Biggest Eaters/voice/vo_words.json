@@ -1,0 +1,1107 @@
+[
+ {
+  "start": 0.0,
+  "end": 2.12,
+  "text": "This baby tried to eat the sun,",
+  "words": [
+   {
+    "start": 0.0,
+    "end": 0.26,
+    "word": " This",
+    "prob": 0.543
+   },
+   {
+    "start": 0.26,
+    "end": 0.7,
+    "word": " baby",
+    "prob": 0.978
+   },
+   {
+    "start": 0.7,
+    "end": 1.16,
+    "word": " tried",
+    "prob": 0.988
+   },
+   {
+    "start": 1.16,
+    "end": 1.42,
+    "word": " to",
+    "prob": 0.996
+   },
+   {
+    "start": 1.42,
+    "end": 1.62,
+    "word": " eat",
+    "prob": 0.994
+   },
+   {
+    "start": 1.62,
+    "end": 1.82,
+    "word": " the",
+    "prob": 0.993
+   },
+   {
+    "start": 1.82,
+    "end": 2.12,
+    "word": " sun,",
+    "prob": 0.917
+   }
+  ]
+ },
+ {
+  "start": 2.58,
+  "end": 5.34,
+  "text": "and that isn't even the craziest food story in Legends.",
+  "words": [
+   {
+    "start": 2.58,
+    "end": 2.74,
+    "word": " and",
+    "prob": 0.977
+   },
+   {
+    "start": 2.74,
+    "end": 2.86,
+    "word": " that",
+    "prob": 0.988
+   },
+   {
+    "start": 2.86,
+    "end": 3.04,
+    "word": " isn't",
+    "prob": 0.993
+   },
+   {
+    "start": 3.04,
+    "end": 3.3,
+    "word": " even",
+    "prob": 0.99
+   },
+   {
+    "start": 3.3,
+    "end": 3.46,
+    "word": " the",
+    "prob": 0.996
+   },
+   {
+    "start": 3.46,
+    "end": 4.06,
+    "word": " craziest",
+    "prob": 0.997
+   },
+   {
+    "start": 4.06,
+    "end": 4.34,
+    "word": " food",
+    "prob": 0.998
+   },
+   {
+    "start": 4.34,
+    "end": 4.72,
+    "word": " story",
+    "prob": 0.973
+   },
+   {
+    "start": 4.72,
+    "end": 5.0,
+    "word": " in",
+    "prob": 0.991
+   },
+   {
+    "start": 5.0,
+    "end": 5.34,
+    "word": " Legends.",
+    "prob": 0.585
+   }
+  ]
+ },
+ {
+  "start": 6.42,
+  "end": 9.4,
+  "text": "Number five, Chronos swallowed his own children whole,",
+  "words": [
+   {
+    "start": 6.42,
+    "end": 6.42,
+    "word": " Number",
+    "prob": 0.667
+   },
+   {
+    "start": 6.42,
+    "end": 6.86,
+    "word": " five,",
+    "prob": 0.7
+   },
+   {
+    "start": 7.66,
+    "end": 7.9,
+    "word": " Chronos",
+    "prob": 0.59
+   },
+   {
+    "start": 7.9,
+    "end": 8.26,
+    "word": " swallowed",
+    "prob": 0.988
+   },
+   {
+    "start": 8.26,
+    "end": 8.48,
+    "word": " his",
+    "prob": 0.998
+   },
+   {
+    "start": 8.48,
+    "end": 8.66,
+    "word": " own",
+    "prob": 0.998
+   },
+   {
+    "start": 8.66,
+    "end": 9.06,
+    "word": " children",
+    "prob": 0.94
+   },
+   {
+    "start": 9.06,
+    "end": 9.4,
+    "word": " whole,",
+    "prob": 0.974
+   }
+  ]
+ },
+ {
+  "start": 9.88,
+  "end": 12.28,
+  "text": "and when his wife swapped one for a rock and a blanket,",
+  "words": [
+   {
+    "start": 9.88,
+    "end": 10.0,
+    "word": " and",
+    "prob": 0.989
+   },
+   {
+    "start": 10.0,
+    "end": 10.14,
+    "word": " when",
+    "prob": 0.996
+   },
+   {
+    "start": 10.14,
+    "end": 10.32,
+    "word": " his",
+    "prob": 0.998
+   },
+   {
+    "start": 10.32,
+    "end": 10.54,
+    "word": " wife",
+    "prob": 0.999
+   },
+   {
+    "start": 10.54,
+    "end": 10.88,
+    "word": " swapped",
+    "prob": 0.87
+   },
+   {
+    "start": 10.88,
+    "end": 11.2,
+    "word": " one",
+    "prob": 0.994
+   },
+   {
+    "start": 11.2,
+    "end": 11.42,
+    "word": " for",
+    "prob": 0.998
+   },
+   {
+    "start": 11.42,
+    "end": 11.56,
+    "word": " a",
+    "prob": 0.99
+   },
+   {
+    "start": 11.56,
+    "end": 11.7,
+    "word": " rock",
+    "prob": 0.976
+   },
+   {
+    "start": 11.7,
+    "end": 11.84,
+    "word": " and",
+    "prob": 0.473
+   },
+   {
+    "start": 11.84,
+    "end": 11.94,
+    "word": " a",
+    "prob": 0.993
+   },
+   {
+    "start": 11.94,
+    "end": 12.28,
+    "word": " blanket,",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 12.66,
+  "end": 13.48,
+  "text": "he ate that too.",
+  "words": [
+   {
+    "start": 12.66,
+    "end": 12.76,
+    "word": " he",
+    "prob": 0.995
+   },
+   {
+    "start": 12.76,
+    "end": 12.9,
+    "word": " ate",
+    "prob": 0.998
+   },
+   {
+    "start": 12.9,
+    "end": 13.16,
+    "word": " that",
+    "prob": 0.996
+   },
+   {
+    "start": 13.16,
+    "end": 13.48,
+    "word": " too.",
+    "prob": 0.877
+   }
+  ]
+ },
+ {
+  "start": 13.88,
+  "end": 17.12,
+  "text": "Number four, the sea dragon, Baku Na'a wa,",
+  "words": [
+   {
+    "start": 13.88,
+    "end": 13.98,
+    "word": " Number",
+    "prob": 0.982
+   },
+   {
+    "start": 13.98,
+    "end": 14.36,
+    "word": " four,",
+    "prob": 0.985
+   },
+   {
+    "start": 14.96,
+    "end": 15.08,
+    "word": " the",
+    "prob": 0.952
+   },
+   {
+    "start": 15.08,
+    "end": 15.3,
+    "word": " sea",
+    "prob": 0.678
+   },
+   {
+    "start": 15.3,
+    "end": 15.72,
+    "word": " dragon,",
+    "prob": 0.989
+   },
+   {
+    "start": 16.12,
+    "end": 16.44,
+    "word": " Baku",
+    "prob": 0.586
+   },
+   {
+    "start": 16.44,
+    "end": 16.78,
+    "word": " Na",
+    "prob": 0.73
+   },
+   {
+    "start": 16.78,
+    "end": 16.94,
+    "word": "'a",
+    "prob": 0.271
+   },
+   {
+    "start": 16.94,
+    "end": 17.12,
+    "word": " wa,",
+    "prob": 0.219
+   }
+  ]
+ },
+ {
+  "start": 17.5,
+  "end": 19.22,
+  "text": "swallowed six of the seven moons,",
+  "words": [
+   {
+    "start": 17.5,
+    "end": 17.88,
+    "word": " swallowed",
+    "prob": 0.997
+   },
+   {
+    "start": 17.88,
+    "end": 18.28,
+    "word": " six",
+    "prob": 0.963
+   },
+   {
+    "start": 18.28,
+    "end": 18.52,
+    "word": " of",
+    "prob": 0.998
+   },
+   {
+    "start": 18.52,
+    "end": 18.66,
+    "word": " the",
+    "prob": 0.995
+   },
+   {
+    "start": 18.66,
+    "end": 18.94,
+    "word": " seven",
+    "prob": 0.976
+   },
+   {
+    "start": 18.94,
+    "end": 19.22,
+    "word": " moons,",
+    "prob": 0.991
+   }
+  ]
+ },
+ {
+  "start": 19.62,
+  "end": 22.46,
+  "text": "and people banged pots all night to save the last one.",
+  "words": [
+   {
+    "start": 19.62,
+    "end": 19.78,
+    "word": " and",
+    "prob": 0.997
+   },
+   {
+    "start": 19.78,
+    "end": 20.08,
+    "word": " people",
+    "prob": 0.998
+   },
+   {
+    "start": 20.08,
+    "end": 20.52,
+    "word": " banged",
+    "prob": 0.995
+   },
+   {
+    "start": 20.52,
+    "end": 20.8,
+    "word": " pots",
+    "prob": 0.986
+   },
+   {
+    "start": 20.8,
+    "end": 21.08,
+    "word": " all",
+    "prob": 0.998
+   },
+   {
+    "start": 21.08,
+    "end": 21.32,
+    "word": " night",
+    "prob": 0.996
+   },
+   {
+    "start": 21.32,
+    "end": 21.54,
+    "word": " to",
+    "prob": 0.989
+   },
+   {
+    "start": 21.54,
+    "end": 21.78,
+    "word": " save",
+    "prob": 0.989
+   },
+   {
+    "start": 21.78,
+    "end": 21.92,
+    "word": " the",
+    "prob": 0.952
+   },
+   {
+    "start": 21.92,
+    "end": 22.14,
+    "word": " last",
+    "prob": 0.999
+   },
+   {
+    "start": 22.14,
+    "end": 22.46,
+    "word": " one.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 23.0,
+  "end": 26.16,
+  "text": "Number three, as a baby, Hanuman woke up hungry,",
+  "words": [
+   {
+    "start": 23.0,
+    "end": 23.1,
+    "word": " Number",
+    "prob": 0.99
+   },
+   {
+    "start": 23.1,
+    "end": 23.48,
+    "word": " three,",
+    "prob": 0.995
+   },
+   {
+    "start": 24.28,
+    "end": 24.44,
+    "word": " as",
+    "prob": 0.896
+   },
+   {
+    "start": 24.44,
+    "end": 24.58,
+    "word": " a",
+    "prob": 0.984
+   },
+   {
+    "start": 24.58,
+    "end": 24.92,
+    "word": " baby,",
+    "prob": 0.999
+   },
+   {
+    "start": 25.18,
+    "end": 25.34,
+    "word": " Hanuman",
+    "prob": 0.811
+   },
+   {
+    "start": 25.34,
+    "end": 25.62,
+    "word": " woke",
+    "prob": 0.998
+   },
+   {
+    "start": 25.62,
+    "end": 25.84,
+    "word": " up",
+    "prob": 0.999
+   },
+   {
+    "start": 25.84,
+    "end": 26.16,
+    "word": " hungry,",
+    "prob": 0.991
+   }
+  ]
+ },
+ {
+  "start": 26.44,
+  "end": 29.54,
+  "text": "saw the glowing sun, and leapt into the sky to eat it.",
+  "words": [
+   {
+    "start": 26.44,
+    "end": 26.7,
+    "word": " saw",
+    "prob": 0.998
+   },
+   {
+    "start": 26.7,
+    "end": 26.9,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 26.9,
+    "end": 27.16,
+    "word": " glowing",
+    "prob": 0.996
+   },
+   {
+    "start": 27.16,
+    "end": 27.5,
+    "word": " sun,",
+    "prob": 0.988
+   },
+   {
+    "start": 27.76,
+    "end": 28.02,
+    "word": " and",
+    "prob": 0.998
+   },
+   {
+    "start": 28.02,
+    "end": 28.18,
+    "word": " leapt",
+    "prob": 0.725
+   },
+   {
+    "start": 28.18,
+    "end": 28.5,
+    "word": " into",
+    "prob": 0.995
+   },
+   {
+    "start": 28.5,
+    "end": 28.68,
+    "word": " the",
+    "prob": 0.999
+   },
+   {
+    "start": 28.68,
+    "end": 28.92,
+    "word": " sky",
+    "prob": 0.999
+   },
+   {
+    "start": 28.92,
+    "end": 29.12,
+    "word": " to",
+    "prob": 0.998
+   },
+   {
+    "start": 29.12,
+    "end": 29.32,
+    "word": " eat",
+    "prob": 0.999
+   },
+   {
+    "start": 29.32,
+    "end": 29.54,
+    "word": " it.",
+    "prob": 0.997
+   }
+  ]
+ },
+ {
+  "start": 29.54,
+  "end": 32.84,
+  "text": "He got so close that Indra himself had to strike him",
+  "words": [
+   {
+    "start": 29.54,
+    "end": 29.8,
+    "word": " He",
+    "prob": 0.938
+   },
+   {
+    "start": 29.8,
+    "end": 29.94,
+    "word": " got",
+    "prob": 0.992
+   },
+   {
+    "start": 29.94,
+    "end": 30.24,
+    "word": " so",
+    "prob": 0.99
+   },
+   {
+    "start": 30.24,
+    "end": 30.66,
+    "word": " close",
+    "prob": 0.999
+   },
+   {
+    "start": 30.66,
+    "end": 31.12,
+    "word": " that",
+    "prob": 0.856
+   },
+   {
+    "start": 31.12,
+    "end": 31.44,
+    "word": " Indra",
+    "prob": 0.973
+   },
+   {
+    "start": 31.44,
+    "end": 31.88,
+    "word": " himself",
+    "prob": 0.986
+   },
+   {
+    "start": 31.88,
+    "end": 32.16,
+    "word": " had",
+    "prob": 0.993
+   },
+   {
+    "start": 32.16,
+    "end": 32.32,
+    "word": " to",
+    "prob": 0.997
+   },
+   {
+    "start": 32.32,
+    "end": 32.64,
+    "word": " strike",
+    "prob": 0.998
+   },
+   {
+    "start": 32.64,
+    "end": 32.84,
+    "word": " him",
+    "prob": 0.997
+   }
+  ]
+ },
+ {
+  "start": 32.84,
+  "end": 35.24,
+  "text": "with a thunderbolt, and that's how he got his name.",
+  "words": [
+   {
+    "start": 32.84,
+    "end": 32.96,
+    "word": " with",
+    "prob": 0.996
+   },
+   {
+    "start": 32.96,
+    "end": 33.1,
+    "word": " a",
+    "prob": 0.965
+   },
+   {
+    "start": 33.1,
+    "end": 33.58,
+    "word": " thunderbolt,",
+    "prob": 0.974
+   },
+   {
+    "start": 33.88,
+    "end": 34.08,
+    "word": " and",
+    "prob": 0.986
+   },
+   {
+    "start": 34.08,
+    "end": 34.38,
+    "word": " that's",
+    "prob": 0.974
+   },
+   {
+    "start": 34.38,
+    "end": 34.54,
+    "word": " how",
+    "prob": 0.997
+   },
+   {
+    "start": 34.54,
+    "end": 34.66,
+    "word": " he",
+    "prob": 0.996
+   },
+   {
+    "start": 34.66,
+    "end": 34.8,
+    "word": " got",
+    "prob": 0.997
+   },
+   {
+    "start": 34.8,
+    "end": 34.96,
+    "word": " his",
+    "prob": 0.995
+   },
+   {
+    "start": 34.96,
+    "end": 35.24,
+    "word": " name.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 35.86,
+  "end": 38.4,
+  "text": "Number two, the wolves, Skol, and Hati",
+  "words": [
+   {
+    "start": 35.86,
+    "end": 35.86,
+    "word": " Number",
+    "prob": 0.695
+   },
+   {
+    "start": 35.86,
+    "end": 36.26,
+    "word": " two,",
+    "prob": 0.548
+   },
+   {
+    "start": 36.82,
+    "end": 36.92,
+    "word": " the",
+    "prob": 0.93
+   },
+   {
+    "start": 36.92,
+    "end": 37.24,
+    "word": " wolves,",
+    "prob": 0.746
+   },
+   {
+    "start": 37.58,
+    "end": 37.7,
+    "word": " Skol,",
+    "prob": 0.511
+   },
+   {
+    "start": 37.88,
+    "end": 38.12,
+    "word": " and",
+    "prob": 0.987
+   },
+   {
+    "start": 38.12,
+    "end": 38.4,
+    "word": " Hati",
+    "prob": 0.383
+   }
+  ]
+ },
+ {
+  "start": 38.4,
+  "end": 41.06,
+  "text": "chased the sun and moon every single day,",
+  "words": [
+   {
+    "start": 38.4,
+    "end": 38.86,
+    "word": " chased",
+    "prob": 0.058
+   },
+   {
+    "start": 38.86,
+    "end": 39.12,
+    "word": " the",
+    "prob": 0.994
+   },
+   {
+    "start": 39.12,
+    "end": 39.4,
+    "word": " sun",
+    "prob": 0.901
+   },
+   {
+    "start": 39.4,
+    "end": 39.56,
+    "word": " and",
+    "prob": 0.995
+   },
+   {
+    "start": 39.56,
+    "end": 39.84,
+    "word": " moon",
+    "prob": 0.985
+   },
+   {
+    "start": 39.84,
+    "end": 40.34,
+    "word": " every",
+    "prob": 0.989
+   },
+   {
+    "start": 40.34,
+    "end": 40.7,
+    "word": " single",
+    "prob": 0.969
+   },
+   {
+    "start": 40.7,
+    "end": 41.06,
+    "word": " day,",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 41.4,
+  "end": 42.58,
+  "text": "and at the end of the world,",
+  "words": [
+   {
+    "start": 41.4,
+    "end": 41.62,
+    "word": " and",
+    "prob": 0.995
+   },
+   {
+    "start": 41.62,
+    "end": 41.74,
+    "word": " at",
+    "prob": 0.977
+   },
+   {
+    "start": 41.74,
+    "end": 41.86,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 41.86,
+    "end": 42.0,
+    "word": " end",
+    "prob": 0.999
+   },
+   {
+    "start": 42.0,
+    "end": 42.12,
+    "word": " of",
+    "prob": 0.998
+   },
+   {
+    "start": 42.12,
+    "end": 42.22,
+    "word": " the",
+    "prob": 0.994
+   },
+   {
+    "start": 42.22,
+    "end": 42.58,
+    "word": " world,",
+    "prob": 0.994
+   }
+  ]
+ },
+ {
+  "start": 42.8,
+  "end": 45.38,
+  "text": "they finally catch them and swallow them whole.",
+  "words": [
+   {
+    "start": 42.8,
+    "end": 42.98,
+    "word": " they",
+    "prob": 0.996
+   },
+   {
+    "start": 42.98,
+    "end": 43.46,
+    "word": " finally",
+    "prob": 0.99
+   },
+   {
+    "start": 43.46,
+    "end": 43.78,
+    "word": " catch",
+    "prob": 0.988
+   },
+   {
+    "start": 43.78,
+    "end": 44.08,
+    "word": " them",
+    "prob": 0.997
+   },
+   {
+    "start": 44.08,
+    "end": 44.44,
+    "word": " and",
+    "prob": 0.825
+   },
+   {
+    "start": 44.44,
+    "end": 44.8,
+    "word": " swallow",
+    "prob": 0.957
+   },
+   {
+    "start": 44.8,
+    "end": 45.06,
+    "word": " them",
+    "prob": 0.999
+   },
+   {
+    "start": 45.06,
+    "end": 45.38,
+    "word": " whole.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 45.96,
+  "end": 48.28,
+  "text": "And number one, at the end of time,",
+  "words": [
+   {
+    "start": 45.96,
+    "end": 45.96,
+    "word": " And",
+    "prob": 0.908
+   },
+   {
+    "start": 45.96,
+    "end": 46.16,
+    "word": " number",
+    "prob": 0.899
+   },
+   {
+    "start": 46.16,
+    "end": 46.58,
+    "word": " one,",
+    "prob": 0.987
+   },
+   {
+    "start": 47.3,
+    "end": 47.38,
+    "word": " at",
+    "prob": 0.979
+   },
+   {
+    "start": 47.38,
+    "end": 47.52,
+    "word": " the",
+    "prob": 0.999
+   },
+   {
+    "start": 47.52,
+    "end": 47.78,
+    "word": " end",
+    "prob": 0.999
+   },
+   {
+    "start": 47.78,
+    "end": 47.96,
+    "word": " of",
+    "prob": 0.999
+   },
+   {
+    "start": 47.96,
+    "end": 48.28,
+    "word": " time,",
+    "prob": 0.985
+   }
+  ]
+ },
+ {
+  "start": 48.76,
+  "end": 50.72,
+  "text": "Vishnu swallows the entire universe",
+  "words": [
+   {
+    "start": 48.76,
+    "end": 49.0,
+    "word": " Vishnu",
+    "prob": 0.988
+   },
+   {
+    "start": 49.0,
+    "end": 49.58,
+    "word": " swallows",
+    "prob": 0.992
+   },
+   {
+    "start": 49.58,
+    "end": 49.74,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 49.74,
+    "end": 50.2,
+    "word": " entire",
+    "prob": 0.998
+   },
+   {
+    "start": 50.2,
+    "end": 50.72,
+    "word": " universe",
+    "prob": 0.978
+   }
+  ]
+ },
+ {
+  "start": 50.72,
+  "end": 54.26,
+  "text": "and keeps it safe inside him until it begins again.",
+  "words": [
+   {
+    "start": 50.72,
+    "end": 51.24,
+    "word": " and",
+    "prob": 0.901
+   },
+   {
+    "start": 51.24,
+    "end": 51.5,
+    "word": " keeps",
+    "prob": 0.996
+   },
+   {
+    "start": 51.5,
+    "end": 51.72,
+    "word": " it",
+    "prob": 0.991
+   },
+   {
+    "start": 51.72,
+    "end": 52.12,
+    "word": " safe",
+    "prob": 0.999
+   },
+   {
+    "start": 52.12,
+    "end": 52.62,
+    "word": " inside",
+    "prob": 0.998
+   },
+   {
+    "start": 52.62,
+    "end": 52.96,
+    "word": " him",
+    "prob": 0.992
+   },
+   {
+    "start": 52.96,
+    "end": 53.42,
+    "word": " until",
+    "prob": 0.931
+   },
+   {
+    "start": 53.42,
+    "end": 53.56,
+    "word": " it",
+    "prob": 0.997
+   },
+   {
+    "start": 53.56,
+    "end": 53.86,
+    "word": " begins",
+    "prob": 0.995
+   },
+   {
+    "start": 53.86,
+    "end": 54.26,
+    "word": " again.",
+    "prob": 0.998
+   }
+  ]
+ }
+]

@@ -1,0 +1,48 @@
+# Renders one video project in parallel on GitHub's machines.
+# Run it from the Actions tab: "Render video" -> Run workflow -> type the project folder name (e.g. "Biggest Eaters").
+name: Render video
+on:
+  workflow_dispatch:
+    inputs:
+      project: { description: "Folder inside videos/ to render", required: true }
+      fps: { description: "Frames per second", default: "60" }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { shots: "${{ steps.n.outputs.shots }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - id: n
+        run: |
+          N=$(python3 -c "import sys; sys.path.insert(0,'videos/${{ inputs.project }}'); sys.path.insert(0,'engine'); import story_eat as s; print(len(s.SHOTS))")
+          echo "shots=$(python3 -c "print(list(range($N)))")" >> $GITHUB_OUTPUT
+  shot:
+    needs: plan
+    runs-on: ubuntu-latest
+    strategy: { fail-fast: false, max-parallel: 20, matrix: { shot: "${{ fromJson(needs.plan.outputs.shots) }}" } }
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q numpy opencv-python-headless pillow
+      - run: gcc -O3 -march=native -ffast-math -fopenmp engine/render5.c -o engine/render5 -lm
+      - run: python3 -u engine/make5.py shots ${{ matrix.shot }} ${{ matrix.shot }} --fps ${{ inputs.fps }} --proj "videos/${{ inputs.project }}"
+      - uses: actions/upload-artifact@v4
+        with: { name: "shot-${{ matrix.shot }}", path: "videos/${{ inputs.project }}/renders/shot_*.mp4" }
+  final:
+    needs: shot
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q numpy opencv-python-headless pillow
+      - run: gcc -O3 -march=native -ffast-math -fopenmp engine/render5.c -o engine/render5 -lm
+      - uses: actions/download-artifact@v4
+        with: { path: "videos/${{ inputs.project }}/renders", merge-multiple: true }
+      - run: |
+          cd engine
+          python3 make5.py thumb --proj "../videos/${{ inputs.project }}"
+          python3 make5.py final --proj "../videos/${{ inputs.project }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: finished-video
+          path: |
+            videos/${{ inputs.project }}/*.mp4
+            videos/${{ inputs.project }}/Thumbnail*.jpg
