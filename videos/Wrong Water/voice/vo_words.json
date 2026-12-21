@@ -1,0 +1,834 @@
+[
+ {
+  "start": 0.0,
+  "end": 3.12,
+  "text": "This king got pregnant from drinking water at night.",
+  "words": [
+   {
+    "start": 0.0,
+    "end": 0.2,
+    "word": " This",
+    "prob": 0.87
+   },
+   {
+    "start": 0.2,
+    "end": 0.46,
+    "word": " king",
+    "prob": 0.796
+   },
+   {
+    "start": 0.46,
+    "end": 0.72,
+    "word": " got",
+    "prob": 0.997
+   },
+   {
+    "start": 0.72,
+    "end": 1.18,
+    "word": " pregnant",
+    "prob": 0.999
+   },
+   {
+    "start": 1.18,
+    "end": 1.76,
+    "word": " from",
+    "prob": 0.934
+   },
+   {
+    "start": 1.76,
+    "end": 2.04,
+    "word": " drinking",
+    "prob": 0.999
+   },
+   {
+    "start": 2.04,
+    "end": 2.42,
+    "word": " water",
+    "prob": 0.999
+   },
+   {
+    "start": 2.42,
+    "end": 2.64,
+    "word": " at",
+    "prob": 0.998
+   },
+   {
+    "start": 2.64,
+    "end": 3.12,
+    "word": " night.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 3.68,
+  "end": 7.12,
+  "text": "But first, number five, Finn burned his thumb",
+  "words": [
+   {
+    "start": 3.68,
+    "end": 3.72,
+    "word": " But",
+    "prob": 0.925
+   },
+   {
+    "start": 3.72,
+    "end": 4.22,
+    "word": " first,",
+    "prob": 0.97
+   },
+   {
+    "start": 4.62,
+    "end": 4.68,
+    "word": " number",
+    "prob": 0.95
+   },
+   {
+    "start": 4.68,
+    "end": 5.26,
+    "word": " five,",
+    "prob": 0.955
+   },
+   {
+    "start": 6.12,
+    "end": 6.18,
+    "word": " Finn",
+    "prob": 0.917
+   },
+   {
+    "start": 6.18,
+    "end": 6.6,
+    "word": " burned",
+    "prob": 0.994
+   },
+   {
+    "start": 6.6,
+    "end": 6.84,
+    "word": " his",
+    "prob": 0.998
+   },
+   {
+    "start": 6.84,
+    "end": 7.12,
+    "word": " thumb",
+    "prob": 0.995
+   }
+  ]
+ },
+ {
+  "start": 7.12,
+  "end": 8.94,
+  "text": "on a magic salmon, sucked it,",
+  "words": [
+   {
+    "start": 7.12,
+    "end": 7.32,
+    "word": " on",
+    "prob": 0.997
+   },
+   {
+    "start": 7.32,
+    "end": 7.42,
+    "word": " a",
+    "prob": 0.998
+   },
+   {
+    "start": 7.42,
+    "end": 7.7,
+    "word": " magic",
+    "prob": 0.99
+   },
+   {
+    "start": 7.7,
+    "end": 8.12,
+    "word": " salmon,",
+    "prob": 0.966
+   },
+   {
+    "start": 8.28,
+    "end": 8.64,
+    "word": " sucked",
+    "prob": 0.998
+   },
+   {
+    "start": 8.64,
+    "end": 8.94,
+    "word": " it,",
+    "prob": 0.995
+   }
+  ]
+ },
+ {
+  "start": 9.22,
+  "end": 11.28,
+  "text": "and suddenly knew everything, four.",
+  "words": [
+   {
+    "start": 9.22,
+    "end": 9.38,
+    "word": " and",
+    "prob": 0.998
+   },
+   {
+    "start": 9.38,
+    "end": 9.72,
+    "word": " suddenly",
+    "prob": 0.998
+   },
+   {
+    "start": 9.72,
+    "end": 10.06,
+    "word": " knew",
+    "prob": 0.978
+   },
+   {
+    "start": 10.06,
+    "end": 10.62,
+    "word": " everything,",
+    "prob": 0.999
+   },
+   {
+    "start": 10.92,
+    "end": 11.28,
+    "word": " four.",
+    "prob": 0.965
+   }
+  ]
+ },
+ {
+  "start": 11.84,
+  "end": 14.4,
+  "text": "In Japan, keep an umbrella for 100 years",
+  "words": [
+   {
+    "start": 11.84,
+    "end": 12.0,
+    "word": " In",
+    "prob": 0.977
+   },
+   {
+    "start": 12.0,
+    "end": 12.36,
+    "word": " Japan,",
+    "prob": 0.998
+   },
+   {
+    "start": 12.72,
+    "end": 12.9,
+    "word": " keep",
+    "prob": 0.986
+   },
+   {
+    "start": 12.9,
+    "end": 13.02,
+    "word": " an",
+    "prob": 0.996
+   },
+   {
+    "start": 13.02,
+    "end": 13.34,
+    "word": " umbrella",
+    "prob": 1.0
+   },
+   {
+    "start": 13.34,
+    "end": 13.66,
+    "word": " for",
+    "prob": 0.998
+   },
+   {
+    "start": 13.66,
+    "end": 13.94,
+    "word": " 100",
+    "prob": 0.587
+   },
+   {
+    "start": 13.94,
+    "end": 14.4,
+    "word": " years",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 14.4,
+  "end": 15.58,
+  "text": "and it comes alive.",
+  "words": [
+   {
+    "start": 14.4,
+    "end": 14.76,
+    "word": " and",
+    "prob": 0.501
+   },
+   {
+    "start": 14.76,
+    "end": 14.9,
+    "word": " it",
+    "prob": 0.998
+   },
+   {
+    "start": 14.9,
+    "end": 15.16,
+    "word": " comes",
+    "prob": 0.998
+   },
+   {
+    "start": 15.16,
+    "end": 15.58,
+    "word": " alive.",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 15.96,
+  "end": 19.42,
+  "text": "Three, a boy fell asleep during a really long sermon,",
+  "words": [
+   {
+    "start": 15.96,
+    "end": 16.2,
+    "word": " Three,",
+    "prob": 0.997
+   },
+   {
+    "start": 16.68,
+    "end": 16.86,
+    "word": " a",
+    "prob": 0.991
+   },
+   {
+    "start": 16.86,
+    "end": 17.08,
+    "word": " boy",
+    "prob": 0.999
+   },
+   {
+    "start": 17.08,
+    "end": 17.32,
+    "word": " fell",
+    "prob": 0.999
+   },
+   {
+    "start": 17.32,
+    "end": 17.68,
+    "word": " asleep",
+    "prob": 0.999
+   },
+   {
+    "start": 17.68,
+    "end": 17.98,
+    "word": " during",
+    "prob": 0.994
+   },
+   {
+    "start": 17.98,
+    "end": 18.18,
+    "word": " a",
+    "prob": 0.999
+   },
+   {
+    "start": 18.18,
+    "end": 18.54,
+    "word": " really",
+    "prob": 0.999
+   },
+   {
+    "start": 18.54,
+    "end": 18.94,
+    "word": " long",
+    "prob": 0.999
+   },
+   {
+    "start": 18.94,
+    "end": 19.42,
+    "word": " sermon,",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 19.72,
+  "end": 21.24,
+  "text": "sitting on a third floor window.",
+  "words": [
+   {
+    "start": 19.72,
+    "end": 19.98,
+    "word": " sitting",
+    "prob": 0.999
+   },
+   {
+    "start": 19.98,
+    "end": 20.2,
+    "word": " on",
+    "prob": 0.999
+   },
+   {
+    "start": 20.2,
+    "end": 20.36,
+    "word": " a",
+    "prob": 0.991
+   },
+   {
+    "start": 20.36,
+    "end": 20.6,
+    "word": " third",
+    "prob": 0.993
+   },
+   {
+    "start": 20.6,
+    "end": 20.86,
+    "word": " floor",
+    "prob": 0.911
+   },
+   {
+    "start": 20.86,
+    "end": 21.24,
+    "word": " window.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 21.68,
+  "end": 23.04,
+  "text": "He fell and died.",
+  "words": [
+   {
+    "start": 21.68,
+    "end": 21.86,
+    "word": " He",
+    "prob": 0.999
+   },
+   {
+    "start": 21.86,
+    "end": 22.16,
+    "word": " fell",
+    "prob": 0.999
+   },
+   {
+    "start": 22.16,
+    "end": 22.66,
+    "word": " and",
+    "prob": 0.982
+   },
+   {
+    "start": 22.66,
+    "end": 23.04,
+    "word": " died.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 23.86,
+  "end": 26.6,
+  "text": "Paul ran down, held him, and he was alive.",
+  "words": [
+   {
+    "start": 23.86,
+    "end": 24.12,
+    "word": " Paul",
+    "prob": 0.993
+   },
+   {
+    "start": 24.12,
+    "end": 24.36,
+    "word": " ran",
+    "prob": 0.991
+   },
+   {
+    "start": 24.36,
+    "end": 24.78,
+    "word": " down,",
+    "prob": 1.0
+   },
+   {
+    "start": 24.92,
+    "end": 25.2,
+    "word": " held",
+    "prob": 0.996
+   },
+   {
+    "start": 25.2,
+    "end": 25.48,
+    "word": " him,",
+    "prob": 0.999
+   },
+   {
+    "start": 25.72,
+    "end": 25.9,
+    "word": " and",
+    "prob": 1.0
+   },
+   {
+    "start": 25.9,
+    "end": 26.06,
+    "word": " he",
+    "prob": 0.999
+   },
+   {
+    "start": 26.06,
+    "end": 26.2,
+    "word": " was",
+    "prob": 1.0
+   },
+   {
+    "start": 26.2,
+    "end": 26.6,
+    "word": " alive.",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 26.6,
+  "end": 30.04,
+  "text": "Two, a baby corrected his father eight times",
+  "words": [
+   {
+    "start": 26.6,
+    "end": 27.24,
+    "word": " Two,",
+    "prob": 0.217
+   },
+   {
+    "start": 27.82,
+    "end": 27.92,
+    "word": " a",
+    "prob": 0.939
+   },
+   {
+    "start": 27.92,
+    "end": 28.18,
+    "word": " baby",
+    "prob": 0.997
+   },
+   {
+    "start": 28.18,
+    "end": 28.68,
+    "word": " corrected",
+    "prob": 0.998
+   },
+   {
+    "start": 28.68,
+    "end": 28.92,
+    "word": " his",
+    "prob": 0.985
+   },
+   {
+    "start": 28.92,
+    "end": 29.2,
+    "word": " father",
+    "prob": 0.998
+   },
+   {
+    "start": 29.2,
+    "end": 29.52,
+    "word": " eight",
+    "prob": 0.899
+   },
+   {
+    "start": 29.52,
+    "end": 30.04,
+    "word": " times",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 30.04,
+  "end": 31.44,
+  "text": "from inside the womb.",
+  "words": [
+   {
+    "start": 30.04,
+    "end": 30.5,
+    "word": " from",
+    "prob": 0.875
+   },
+   {
+    "start": 30.5,
+    "end": 30.96,
+    "word": " inside",
+    "prob": 0.997
+   },
+   {
+    "start": 30.96,
+    "end": 31.16,
+    "word": " the",
+    "prob": 0.993
+   },
+   {
+    "start": 31.16,
+    "end": 31.44,
+    "word": " womb.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 32.06,
+  "end": 34.8,
+  "text": "So his father cursed him with eight bends in his body.",
+  "words": [
+   {
+    "start": 32.06,
+    "end": 32.08,
+    "word": " So",
+    "prob": 0.986
+   },
+   {
+    "start": 32.08,
+    "end": 32.26,
+    "word": " his",
+    "prob": 0.934
+   },
+   {
+    "start": 32.26,
+    "end": 32.56,
+    "word": " father",
+    "prob": 0.999
+   },
+   {
+    "start": 32.56,
+    "end": 33.02,
+    "word": " cursed",
+    "prob": 0.998
+   },
+   {
+    "start": 33.02,
+    "end": 33.26,
+    "word": " him",
+    "prob": 0.999
+   },
+   {
+    "start": 33.26,
+    "end": 33.44,
+    "word": " with",
+    "prob": 0.996
+   },
+   {
+    "start": 33.44,
+    "end": 33.72,
+    "word": " eight",
+    "prob": 0.988
+   },
+   {
+    "start": 33.72,
+    "end": 34.1,
+    "word": " bends",
+    "prob": 0.825
+   },
+   {
+    "start": 34.1,
+    "end": 34.34,
+    "word": " in",
+    "prob": 0.996
+   },
+   {
+    "start": 34.34,
+    "end": 34.46,
+    "word": " his",
+    "prob": 0.999
+   },
+   {
+    "start": 34.46,
+    "end": 34.8,
+    "word": " body.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 35.2,
+  "end": 38.54,
+  "text": "And one, King Yuva Nashva drank the magic water",
+  "words": [
+   {
+    "start": 35.2,
+    "end": 35.26,
+    "word": " And",
+    "prob": 0.981
+   },
+   {
+    "start": 35.26,
+    "end": 35.68,
+    "word": " one,",
+    "prob": 0.965
+   },
+   {
+    "start": 36.04,
+    "end": 36.32,
+    "word": " King",
+    "prob": 0.881
+   },
+   {
+    "start": 36.32,
+    "end": 36.9,
+    "word": " Yuva",
+    "prob": 0.519
+   },
+   {
+    "start": 36.9,
+    "end": 37.42,
+    "word": " Nashva",
+    "prob": 0.587
+   },
+   {
+    "start": 37.42,
+    "end": 37.74,
+    "word": " drank",
+    "prob": 0.93
+   },
+   {
+    "start": 37.74,
+    "end": 37.92,
+    "word": " the",
+    "prob": 0.99
+   },
+   {
+    "start": 37.92,
+    "end": 38.2,
+    "word": " magic",
+    "prob": 0.989
+   },
+   {
+    "start": 38.2,
+    "end": 38.54,
+    "word": " water",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 38.54,
+  "end": 41.28,
+  "text": "meant for his queens, and the baby came out of his side.",
+  "words": [
+   {
+    "start": 38.54,
+    "end": 38.76,
+    "word": " meant",
+    "prob": 0.985
+   },
+   {
+    "start": 38.76,
+    "end": 38.96,
+    "word": " for",
+    "prob": 0.998
+   },
+   {
+    "start": 38.96,
+    "end": 39.08,
+    "word": " his",
+    "prob": 0.997
+   },
+   {
+    "start": 39.08,
+    "end": 39.4,
+    "word": " queens,",
+    "prob": 0.792
+   },
+   {
+    "start": 39.8,
+    "end": 39.92,
+    "word": " and",
+    "prob": 0.994
+   },
+   {
+    "start": 39.92,
+    "end": 40.04,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 40.04,
+    "end": 40.28,
+    "word": " baby",
+    "prob": 0.999
+   },
+   {
+    "start": 40.28,
+    "end": 40.56,
+    "word": " came",
+    "prob": 0.999
+   },
+   {
+    "start": 40.56,
+    "end": 40.74,
+    "word": " out",
+    "prob": 0.999
+   },
+   {
+    "start": 40.74,
+    "end": 40.84,
+    "word": " of",
+    "prob": 0.997
+   },
+   {
+    "start": 40.84,
+    "end": 40.96,
+    "word": " his",
+    "prob": 0.998
+   },
+   {
+    "start": 40.96,
+    "end": 41.28,
+    "word": " side.",
+    "prob": 0.961
+   }
+  ]
+ },
+ {
+  "start": 41.78,
+  "end": 43.82,
+  "text": "So never drink the wrong water because.",
+  "words": [
+   {
+    "start": 41.78,
+    "end": 41.82,
+    "word": " So",
+    "prob": 0.984
+   },
+   {
+    "start": 41.82,
+    "end": 42.06,
+    "word": " never",
+    "prob": 0.943
+   },
+   {
+    "start": 42.06,
+    "end": 42.38,
+    "word": " drink",
+    "prob": 0.989
+   },
+   {
+    "start": 42.38,
+    "end": 42.56,
+    "word": " the",
+    "prob": 0.999
+   },
+   {
+    "start": 42.56,
+    "end": 42.72,
+    "word": " wrong",
+    "prob": 0.999
+   },
+   {
+    "start": 42.72,
+    "end": 43.2,
+    "word": " water",
+    "prob": 0.998
+   },
+   {
+    "start": 43.2,
+    "end": 43.82,
+    "word": " because.",
+    "prob": 0.787
+   }
+  ]
+ }
+]
