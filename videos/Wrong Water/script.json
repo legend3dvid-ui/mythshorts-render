@@ -1,0 +1,14 @@
+[
+ {"id": "01_hook", "ex": 0.85, "cfg": 0.3, "gap": 0.12,
+  "text": "This king got pregnant... from drinking water at night. But first,"},
+ {"id": "02_fionn", "ex": 0.6, "cfg": 0.45, "gap": 0.12,
+  "text": "number five. Finn burned his thumb on a magic salmon, sucked it... and suddenly knew everything."},
+ {"id": "03_umbrella", "ex": 0.6, "cfg": 0.45, "gap": 0.12,
+  "text": "Four. In Japan, keep an umbrella for a hundred years, and it comes alive."},
+ {"id": "04_eutychus", "ex": 0.65, "cfg": 0.4, "gap": 0.18,
+  "text": "Three. A boy fell asleep during a really long sermon, sitting on a third floor window. He fell, and died. Paul ran down, held him... and he was alive."},
+ {"id": "05_ashtavakra", "ex": 0.7, "cfg": 0.38, "gap": 0.18,
+  "text": "Two. A baby corrected his father eight times, from inside the womb. So his father cursed him with eight bends in his body."},
+ {"id": "06_king", "ex": 0.85, "cfg": 0.32, "gap": 0.0,
+  "text": "And one. King Yoova-naashva drank the magic water meant for his queens, and the baby came out of his side. So never drink the wrong water, because"}
+]
