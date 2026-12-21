@@ -253,7 +253,7 @@ def overlays(img, d, T, sh, u):
             r = W * 0.03 * (0.6 + 0.4 * k); lw = max(4, W // 110)
             if ok: dr.line([(x - r, y), (x - r * 0.2, y + r * 0.8), (x + r, y - r * 0.9)], fill=col, width=lw)
             else: dr.line([(x - r, y - r), (x + r, y + r)], fill=col, width=lw); dr.line([(x - r, y + r), (x + r, y - r)], fill=col, width=lw)
-    draw_caption(dr, T)
+    if not getattr(story, 'CAPTIONS_ON_TOP', False): draw_caption(dr, T)
     return np.ascontiguousarray(np.array(im)[:, :, ::-1])
 
 # ---------------------------------------------------------------- grade
@@ -266,7 +266,20 @@ def vignette():
         VIG = np.clip(1.0 - 0.28 * np.clip(r - 0.55, 0, None) ** 1.5, 0, 1)[..., None]
     return VIG
 LUT = None
-def grade(rgb, gl):
+def ink_outline(img, depth):
+    """dark cartoon outlines where depth jumps (silhouettes, overlaps, contacts); width ~3 px at 1080p"""
+    d = depth.astype(np.float32)
+    gx = cv2.Sobel(d, cv2.CV_32F, 1, 0, ksize=3); gy = cv2.Sobel(d, cv2.CV_32F, 0, 1, ksize=3)
+    mag = np.sqrt(gx * gx + gy * gy)
+    edge = (mag > 9.0).astype(np.uint8) * 255
+    k = max(1, int(round(W / 1080 * 2)))
+    edge = cv2.dilate(edge, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
+    edge = cv2.GaussianBlur(edge, (0, 0), 0.6 * k)
+    a = edge.astype(np.float32)[:, :, None] / 255.0
+    ink = (img.astype(np.float32) * 0.18)            # tinted by the darkest version of the colour underneath
+    return (img.astype(np.float32) * (1 - a * 0.92) + ink * a * 0.92).astype(np.uint8)
+
+def grade(rgb, gl, depth=None):
     global LUT
     if LUT is None:
         x = np.arange(256) / 255.0
@@ -279,6 +292,7 @@ def grade(rgb, gl):
     hsv[..., 1] = cv2.convertScaleAbs(hsv[..., 1], alpha=1.22)
     img = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)
     img = (img.astype(np.float32) * vignette()).astype(np.uint8)
+    if depth is not None and getattr(story, 'OUTLINES', False): img = ink_outline(img, depth)
     return img
 
 def shake(d, T):
@@ -316,14 +330,15 @@ def run_renderer(lines, on_frame):
             buf += chunk
         rgb = np.frombuffer(bytes(buf[:W * H * 3]), np.uint8).reshape(H, W, 3)[:, :, ::-1]
         gl = np.frombuffer(bytes(buf[W * H * 3:W * H * 6]), np.uint8).reshape(H, W, 3)[:, :, ::-1]
-        on_frame(i, np.ascontiguousarray(rgb), np.ascontiguousarray(gl))
+        dep = np.frombuffer(bytes(buf[W * H * 6:W * H * 7]), np.uint8).reshape(H, W)
+        on_frame(i, np.ascontiguousarray(rgb), np.ascontiguousarray(gl), dep)
     p.wait()
 
 def composite_specs(specs):
     imgs = []
-    def cb(i, rgb, gl):
+    def cb(i, rgb, gl, dep=None):
         T, si, sh, u, d, _ = specs[i]
-        imgs.append(overlays(grade(rgb, gl), d, T, sh, u))
+        imgs.append(overlays(grade(rgb, gl, dep), d, T, sh, u))
     run_renderer([s[5] for s in specs], cb)
     return imgs
 
@@ -339,9 +354,9 @@ def render_shot(si):
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
                            '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
     t0 = time.time()
-    def cb(i, rgb, gl):
+    def cb(i, rgb, gl, dep=None):
         T, s_i, sh, u, d, _ = specs[i]
-        ff.stdin.write(overlays(grade(rgb, gl), d, T, sh, u).tobytes())
+        ff.stdin.write(overlays(grade(rgb, gl, dep), d, T, sh, u).tobytes())
         if i % 30 == 0: print(f'   shot {si:02d}  frame {i + 1}/{len(specs)}  ({time.time() - t0:.0f}s)', flush=True)
     run_renderer([s[5] for s in specs], cb)
     ff.stdin.close(); ff.wait()
@@ -359,13 +374,16 @@ def final():
     out = os.path.join(PROJ, VIDEO_NAME + '.mp4')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-i', vid, '-i', mix, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k',
                     '-shortest', out], check=True)
+    if getattr(story, 'PAGES', None):          # comic-page version replaces the plain cut (captions are drawn there)
+        subprocess.run([sys.executable, os.path.join(HERE, 'compose_pages.py'), OUTDIR, mix, out + '.pages.mp4', '--story', PROJ], check=True)
+        os.replace(out + '.pages.mp4', out)
     print('wrote', out)
 
 def thumbnail():
     specs = specs_for([getattr(story, 'THUMB', (0, 0, 1.4))[2]])
     T, si, sh, u, d, line = specs[0]
     imgs = []
-    run_renderer([line], lambda i, rgb, gl: imgs.append(grade(rgb, gl)))
+    run_renderer([line], lambda i, rgb, gl, dep=None: imgs.append(grade(rgb, gl, dep)))
     im = Image.fromarray(imgs[0][:, :, ::-1]); dr = ImageDraw.Draw(im)
     (l1, l2), l3, _ = getattr(story, 'THUMB', (('BIGGEST EATERS', 'IN MYTHOLOGY'), '#1 ATE THE UNIVERSE', 1.4))
     draw_center(dr, l1, H * 0.1, W * 0.12, fill=(255, 255, 255))

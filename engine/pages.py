@@ -17,6 +17,8 @@ THEMES = {
     'forest': dict(paper=bgr('d9cfa0'), dark=bgr('8e8a52'), ink=bgr('2a3518'), dot=bgr('4f6b2c')),
     'ice':    dict(paper=bgr('cfe0e6'), dark=bgr('7f9fb3'), ink=bgr('1a3048'), dot=bgr('3f78a6')),
     'royal':  dict(paper=bgr('d9b27a'), dark=bgr('8f4f2c'), ink=bgr('3b140e'), dot=bgr('9a2a22')),
+    'greek':  dict(paper=bgr('e8dfcc'), dark=bgr('a0927a'), ink=bgr('232a4a'), dot=bgr('3f5fa8')),
+    'temple': dict(paper=bgr('d1a66a'), dark=bgr('6e4220'), ink=bgr('2a1406'), dot=bgr('a5521c')),
     'galaxy': dict(paper=bgr('2b2a3f'), dark=bgr('121120'), ink=bgr('0a0912'), dot=bgr('5a4a8c')),
 }
 
@@ -240,8 +242,8 @@ def els_galaxy(ink, g, rng, word):
         ink.dg.line([(sx - sz, sy), (sx + sz, sy)], fill=(255, 255, 240, 230), width=3); ink.dg.line([(sx, sy - sz), (sx, sy + sz)], fill=(255, 255, 240, 230), width=3)
     sfx_text(ink, word, cx - s * 380, cy + 520, 96, -6 * s, fill_col=(200, 170, 255))
 
-ELEMENTS = dict(forest=els_forest, ice=els_ice, royal=els_royal, galaxy=els_galaxy)
-WORDS = dict(forest=['snap!', 'rustle', 'crk!'], ice=['KRRK', 'tink!', 'brrr'], royal=['TA-DAA!', 'hmph!', 'ahem'], galaxy=['VWOOOM', 'fwoosh', 'zzzt'])
+ELEMENTS = dict(forest=els_forest, ice=els_ice, royal=els_royal, galaxy=els_galaxy, greek=els_royal, temple=els_royal)
+WORDS = dict(forest=['snap!', 'rustle', 'crk!'], ice=['KRRK', 'tink!', 'brrr'], royal=['TA-DAA!', 'hmph!', 'ahem'], galaxy=['VWOOOM', 'fwoosh', 'zzzt'], greek=['THWACK!', 'clang'], temple=['zzz...', 'thud'])
 
 def make_page(theme, W, H, crossings, seed=0, chapter=None, words=None):
     """crossings: list of dict(cx, cy, s, gy0, gy1) between consecutive shots on this page"""

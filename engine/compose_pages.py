@@ -28,6 +28,61 @@ SECTIONS = [
     dict(theme='royal', shots=[12, 13], start=1, chapter='Chapter I', words=['hmph!']),
 ]
 
+# ------------------------------------------------------------------ or take it all from a story (--story <project dir>)
+STORY = None; PAGE_SFX = True; CAPTIONS = []
+FONTS = __import__('os').path.join(__import__('os').path.dirname(__import__('os').path.abspath(__file__)), 'fonts')
+if '--story' in sys.argv:
+    import os, json, importlib.util
+    i = sys.argv.index('--story'); proj = sys.argv[i + 1]; del sys.argv[i:i + 2]
+    spec = importlib.util.spec_from_file_location('story_eat', os.path.join(proj, 'story_eat.py'))
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    STORY = importlib.util.module_from_spec(spec); spec.loader.exec_module(STORY)
+    ks = [math.ceil(sh.t0 * FPS) for sh in STORY.SHOTS] + [math.ceil(STORY.TOTAL * FPS)]
+    SHOT_FRAMES = [(ks[i], ks[i + 1]) for i in range(len(STORY.SHOTS))]
+    SECTIONS = STORY.PAGES
+    PAGE_SFX = getattr(STORY, 'PAGE_SFX', True)
+    if getattr(STORY, 'CAPTIONS_ON_TOP', False):
+        fix = {k.lower(): v for k, v in getattr(STORY, 'FIX', {}).items()}
+        ws = []
+        for ln in json.load(open(os.path.join(proj, 'voice', 'vo_words.json'), encoding='utf-8')):
+            for w in ln['words']:
+                raw = w['word'].strip(); k = raw.lower()
+                if k in fix: raw = fix[k]
+                if raw: ws.append((w['start'], w['end'], raw))
+        CAPTIONS = [ws[i:i + 3] for i in range(0, len(ws), 3)]
+
+_cap_font = {}
+def draw_caption(img, T):
+    """3-word karaoke caption, fixed on screen above the moving pages (same look as make5)."""
+    from PIL import Image, ImageDraw, ImageFont
+    cur = None
+    for gi, g in enumerate(CAPTIONS):
+        a, b = g[0][0], g[-1][1]
+        nxt = CAPTIONS[gi + 1][0][0] if gi + 1 < len(CAPTIONS) else b + 0.4
+        if a - 0.05 <= T < max(b + 0.25, min(nxt, b + 0.6)): cur = g
+    if not cur: return img
+    words = [w[2].upper().strip(',') for w in cur]
+    y0, y1 = int(H * 0.64), int(H * 0.76)
+    im = Image.fromarray(img[y0:y1, :, ::-1].copy()); d = ImageDraw.Draw(im)
+    size = int(W * 0.068)
+    while True:
+        if size not in _cap_font:
+            f = ImageFont.truetype(__import__('os').path.join(FONTS, 'Montserrat[wght].ttf'), size)
+            try: f.set_variation_by_axes([800])
+            except Exception: pass
+            _cap_font[size] = f
+        f = _cap_font[size]; sp = d.textlength(' ', font=f); wd = [d.textlength(w, font=f) for w in words]
+        if sum(wd) + sp * (len(words) - 1) <= W * 0.9 or size < W * 0.04: break
+        size = int(size * 0.92)
+    x = (W - (sum(wd) + sp * (len(words) - 1))) / 2; y = H * 0.70 - y0
+    for (a, b, _), w, ww in zip(cur, words, wd):
+        on = a - 0.03 <= T < b + 0.08
+        d.text((x, y - (H * 0.006 if on else 0)), w, font=f, fill=(255, 214, 40) if on else (255, 255, 255),
+               stroke_width=max(3, int(W * 0.008)), stroke_fill=(0, 0, 0), anchor='lm')
+        x += ww + sp
+    img[y0:y1] = np.asarray(im)[:, :, ::-1]
+    return img
+
 # ------------------------------------------------------------------ page geometry
 def layout(sec):
     n = len(sec['shots'])
@@ -198,6 +253,7 @@ class Shot:
         while self.cur < k:
             ok, f = self.cap.read()
             if not ok: self.n = self.cur + 1; break
+            if f.shape[1] != PW or f.shape[0] != PH: f = cv2.resize(f, (PW, PH), interpolation=cv2.INTER_LINEAR)
             self.frame = f; self.cur += 1
         return self.frame
 
@@ -239,6 +295,7 @@ def main():
         for j, si in enumerate(sec['shots']): where[si] = (k, j)
     shots = [Shot(f'{shots_dir}/shot_{i:02d}.mp4', b - a) for i, (a, b) in enumerate(SHOT_FRAMES)]
     N = SHOT_FRAMES[-1][1]
+    N = min(N, int(__import__('os').environ.get('COMPOSE_N', N)))   # preview: stop early
     # transitions at every cut
     trans = []
     for i in range(1, len(SHOT_FRAMES)):
@@ -276,9 +333,14 @@ def main():
                 new = draw_view(built[kb], cam_for(built[kb], jb), {jb: fb})
                 img = tear_up(old, new, t, seed=sa) if kind == 'tear' else rip_diag(old, new, t)
                 prev_cam = None
+        if CAPTIONS: img = draw_caption(np.ascontiguousarray(img), f / FPS)
         enc.stdin.write(img.tobytes())
         if f % 300 == 0: print(f'frame {f}/{N}  {time.time() - t0:.0f}s', flush=True)
     enc.stdin.close(); enc.wait()
+    if not PAGE_SFX:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', out_path + '.video.mp4', '-i', mix_path, '-map', '0:v', '-map', '1:a',
+                        '-c:v', 'copy', '-c:a', 'aac', '-b:a', '256k', '-shortest', out_path], check=True)
+        print('done', out_path, f'{time.time() - t0:.0f}s'); return
     # sound: original mix + quiet transition effects
     sfx = sfx_track([(k, a, b - a) for (k, a, b, _, _) in trans], N)
     w = wave.open(out_path + '.sfx.wav', 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(48000)
