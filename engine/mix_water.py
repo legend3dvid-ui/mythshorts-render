@@ -134,16 +134,40 @@ def baby_cry(d=0.7):
     x = sum(np.sin(2 * np.pi * np.cumsum(f * k) / SR) / k for k in range(1, 5))
     return bp(x, 300, 3500) * np.sin(np.pi * t / d) ** 0.6 * 0.25
 
+def throb():
+    n = int(0.28 * SR); t = np.arange(n) / SR; f = 70 * np.exp(-t * 6) + 45
+    return (np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.004, 0.12) + 0.15 * np.sin(2 * np.pi * 180 * t) * env(n, 0.002, 0.05)) * 1.2
+def axe():
+    n = int(0.6 * SR); t = np.arange(n) / SR
+    return (lp(noise(0.6), 1200) * env(n, 0.0005, 0.05) * 1.2 + np.sin(2 * np.pi * 95 * t) * env(n, 0.001, 0.12) + hp(noise(0.6), 3000) * env(n, 0.0003, 0.02) * 0.8)
+def clang_armor():
+    n = int(0.8 * SR); t = np.arange(n) / SR
+    return sum(np.sin(2 * np.pi * f * t) * np.exp(-t * (6 + k * 2)) for k, f in enumerate([880, 1310, 2140, 3020])) * 0.18 + hp(noise(0.8), 2500) * env(n, 0.0004, 0.03) * 0.5
+def brass():
+    t = T(0.9); x = np.zeros_like(t)
+    for m in (62, 66, 69, 74):
+        f = mf(m); x += sum(np.sin(2 * np.pi * f * k * t) / k ** 1.2 for k in range(1, 8))
+    return lp(x * np.minimum(1, t / 0.03) * np.exp(-t * 2.2), 3500) * 0.08
+def wind(d=2.0):
+    t = T(d); x = bp(noise(d), 300, 1500) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.7 * t + 1))
+    return x * np.sin(np.pi * t / d) * 0.5
+def owl():
+    def hoot(d):
+        t = T(d); return np.sin(2 * np.pi * (380 - 40 * t / d) * t) * np.sin(np.pi * t / d) ** 2
+    x = np.zeros(int(1.0 * SR)); add(x, 0.0, hoot(0.22), 0.5); add(x, 0.35, hoot(0.45), 0.5); return lp(x, 1500)
+def rune_hum(d=1.0):
+    t = T(d); return (np.sin(2 * np.pi * 110 * t) + 0.5 * np.sin(2 * np.pi * 165 * t)) * np.sin(np.pi * t / d) * 0.25
+
 # ------------------------------------------------------------------ the score
 MUS = np.zeros(N)
 BEAT = 0.5
-sec_order = ['01_hook', '02_fionn', '03_umbrella', '04_eutychus', '05_ashtavakra', '06_king']
+sec_order = ['01_hook', '02_zeus', '03_odin', '04_eutychus', '05_ashtavakra', '06_king']
 bounds = [S[k][0] for k in sec_order] + [TOTAL]
 def section_at(t):
     for i in range(len(sec_order)):
         if bounds[i] <= t < bounds[i + 1]: return sec_order[i]
     return sec_order[-1]
-but_first = wt('first', S['01_hook'][0], S['02_fionn'][0] - 0.2, end=True)
+but_first = wt('first', S['01_hook'][0], S['02_zeus'][0] - 0.2, end=True)
 died = wt('died', S['04_eutychus'][0], S['04_eutychus'][0] + 5)
 alive = wt('alive', died, S['04_eutychus'][1] - 0.5)
 
@@ -157,7 +181,7 @@ for b in np.arange(1.0, but_first - 0.1, 1.0): add(MUS, b, bass(45 if int(b) % 4
 
 # five + four: bright bouncy C - Am - F - G at 120 bpm
 prog = [(48, [60, 64, 67]), (45, [57, 60, 64]), (41, [57, 60, 65]), (43, [59, 62, 67])]
-t0, t1 = S['02_fionn'][0] - 0.05, S['04_eutychus'][0]
+t0, t1 = S['02_zeus'][0] - 0.05, S['04_eutychus'][0]
 bar = 0; t = t0
 while t < t1 - 0.05:
     root, ch = prog[bar % 4]
@@ -169,7 +193,7 @@ while t < t1 - 0.05:
         if j % 4 == 0: add(MUS, tt, kick(0.9)); add(MUS, tt, bass(root, 0.45), 0.9)
         if j % 4 == 2: add(MUS, tt, clap(0.7)); add(MUS, tt, bass(root + 7, 0.3), 0.6)
     t += 4 * BEAT; bar += 1
-add(MUS, S['03_umbrella'][0] - 0.05, stab([60, 64, 67], 0.6), 0.6)
+add(MUS, S['03_odin'][0] - 0.05, stab([60, 64, 67], 0.6), 0.6)
 
 # three: hushed church organ under the sermon, sleepy marimba; silence on "died"; a bright choir on "alive"
 t0 = S['04_eutychus'][0]
@@ -212,15 +236,17 @@ h0 = S['01_hook'][0]
 add(SFX, wt('pregnant', h0, 0.6), boing(1.0, 160, 0.8), 0.8)
 add(SFX, wt('water', h0, 1.8), gulp(1.0), 0.9)
 add(SFX, but_first - 0.05, scratch(1.0), 0.9)
-add(SFX, S['02_fionn'][0] - 0.15, rip(0.55), 0.6)                 # page tears up into #5
-f0 = S['02_fionn'][0]
-add(SFX, wt('burned', f0, f0 + 1.5), sizzle(0.9), 0.8)
-add(SFX, wt('sucked', f0, f0 + 3), slurp(1.0), 0.8)
-e = wt('everything', f0, f0 + 4); add(SFX, e, ding(), 0.9); add(SFX, e, sparkle(1.2), 1.0)
-add(SFX, S['03_umbrella'][0] - 0.15, rip(0.55), 0.6)
-u0 = S['03_umbrella'][0]
-h = wt('100', u0, wt('hundred', u0, u0 + 1.5)); add(SFX, h, ticks(1.1, 8), 0.7)
-a = wt('alive', u0, u0 + 3); add(SFX, a - 0.3, creak(0.5), 0.8); add(SFX, a, pop(1.0), 0.9); add(SFX, a + 0.1, boing(0.8, 260, 0.5), 0.6)
+add(SFX, S['02_zeus'][0] - 0.15, rip(0.55), 0.6)                 # page tears up into #5
+f0 = S['02_zeus'][0]
+hd = wt('headache', f0, f0 + 1.2)
+for k in range(3): add(SFX, hd + k * 0.32, throb(), 0.9)               # pounding head
+sp = wt('split', f0, f0 + 2.5); add(SFX, sp, axe(), 1.0)                 # the axe
+j = wt('jumped', f0, f0 + 4.5); add(SFX, j - 0.05, clang_armor(), 0.9); add(SFX, j, brass(), 0.8)
+add(SFX, S['03_odin'][0] - 0.15, rip(0.55), 0.6)
+o0 = S['03_odin'][0]
+tr = wt('tree', o0, o0 + 1.2); add(SFX, tr - 0.2, wind(2.2), 0.8); add(SFX, tr, creak(0.9), 0.7)
+nn = wt('nights', o0, o0 + 2.2); add(SFX, nn, owl(), 0.7)
+al = wt('alphabet', o0, o0 + 3.8); add(SFX, al, sparkle(1.2), 1.0); add(SFX, al, ding(), 0.8); add(SFX, al + 0.1, rune_hum(1.1), 0.8)
 add(SFX, S['04_eutychus'][0] - 0.15, rip(0.55), 0.6)
 e0 = S['04_eutychus'][0]
 add(SFX, wt('asleep', e0, e0 + 1.2), snore(1.4), 0.8)
