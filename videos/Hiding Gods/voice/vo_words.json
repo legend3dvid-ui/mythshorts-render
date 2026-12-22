@@ -1,0 +1,737 @@
+[
+ {
+  "start": 0.0,
+  "end": 2.58,
+  "text": "The king of the gods hid inside a lotus stem,",
+  "words": [
+   {
+    "start": 0.0,
+    "end": 0.12,
+    "word": " The",
+    "prob": 0.302
+   },
+   {
+    "start": 0.12,
+    "end": 0.3,
+    "word": " king",
+    "prob": 0.705
+   },
+   {
+    "start": 0.3,
+    "end": 0.44,
+    "word": " of",
+    "prob": 0.994
+   },
+   {
+    "start": 0.44,
+    "end": 0.54,
+    "word": " the",
+    "prob": 0.988
+   },
+   {
+    "start": 0.54,
+    "end": 0.78,
+    "word": " gods",
+    "prob": 0.869
+   },
+   {
+    "start": 0.78,
+    "end": 1.06,
+    "word": " hid",
+    "prob": 0.977
+   },
+   {
+    "start": 1.06,
+    "end": 1.7,
+    "word": " inside",
+    "prob": 0.923
+   },
+   {
+    "start": 1.7,
+    "end": 1.88,
+    "word": " a",
+    "prob": 0.963
+   },
+   {
+    "start": 1.88,
+    "end": 2.22,
+    "word": " lotus",
+    "prob": 0.955
+   },
+   {
+    "start": 2.22,
+    "end": 2.58,
+    "word": " stem,",
+    "prob": 0.977
+   }
+  ]
+ },
+ {
+  "start": 3.02,
+  "end": 4.38,
+  "text": "but first, number five,",
+  "words": [
+   {
+    "start": 3.02,
+    "end": 3.1,
+    "word": " but",
+    "prob": 0.963
+   },
+   {
+    "start": 3.1,
+    "end": 3.5,
+    "word": " first,",
+    "prob": 0.953
+   },
+   {
+    "start": 3.8,
+    "end": 3.88,
+    "word": " number",
+    "prob": 0.881
+   },
+   {
+    "start": 3.88,
+    "end": 4.38,
+    "word": " five,",
+    "prob": 0.845
+   }
+  ]
+ },
+ {
+  "start": 4.84,
+  "end": 6.9,
+  "text": "Elijah called fire down from the sky,",
+  "words": [
+   {
+    "start": 4.84,
+    "end": 5.14,
+    "word": " Elijah",
+    "prob": 0.949
+   },
+   {
+    "start": 5.14,
+    "end": 5.48,
+    "word": " called",
+    "prob": 0.987
+   },
+   {
+    "start": 5.48,
+    "end": 5.9,
+    "word": " fire",
+    "prob": 0.959
+   },
+   {
+    "start": 5.9,
+    "end": 6.2,
+    "word": " down",
+    "prob": 0.991
+   },
+   {
+    "start": 6.2,
+    "end": 6.44,
+    "word": " from",
+    "prob": 0.997
+   },
+   {
+    "start": 6.44,
+    "end": 6.58,
+    "word": " the",
+    "prob": 0.999
+   },
+   {
+    "start": 6.58,
+    "end": 6.9,
+    "word": " sky,",
+    "prob": 0.997
+   }
+  ]
+ },
+ {
+  "start": 7.3,
+  "end": 9.24,
+  "text": "then hid from the queen inside a bush.",
+  "words": [
+   {
+    "start": 7.3,
+    "end": 7.5,
+    "word": " then",
+    "prob": 0.991
+   },
+   {
+    "start": 7.5,
+    "end": 7.72,
+    "word": " hid",
+    "prob": 0.998
+   },
+   {
+    "start": 7.72,
+    "end": 7.94,
+    "word": " from",
+    "prob": 0.997
+   },
+   {
+    "start": 7.94,
+    "end": 8.08,
+    "word": " the",
+    "prob": 0.999
+   },
+   {
+    "start": 8.08,
+    "end": 8.36,
+    "word": " queen",
+    "prob": 0.839
+   },
+   {
+    "start": 8.36,
+    "end": 8.82,
+    "word": " inside",
+    "prob": 0.938
+   },
+   {
+    "start": 8.82,
+    "end": 9.02,
+    "word": " a",
+    "prob": 0.988
+   },
+   {
+    "start": 9.02,
+    "end": 9.24,
+    "word": " bush.",
+    "prob": 0.971
+   }
+  ]
+ },
+ {
+  "start": 9.66,
+  "end": 12.92,
+  "text": "Four, Amate Arasu's brother wrecked her palace,",
+  "words": [
+   {
+    "start": 9.66,
+    "end": 9.86,
+    "word": " Four,",
+    "prob": 0.836
+   },
+   {
+    "start": 10.48,
+    "end": 10.84,
+    "word": " Amate",
+    "prob": 0.467
+   },
+   {
+    "start": 10.84,
+    "end": 11.66,
+    "word": " Arasu's",
+    "prob": 0.633
+   },
+   {
+    "start": 11.66,
+    "end": 11.92,
+    "word": " brother",
+    "prob": 0.991
+   },
+   {
+    "start": 11.92,
+    "end": 12.36,
+    "word": " wrecked",
+    "prob": 0.909
+   },
+   {
+    "start": 12.36,
+    "end": 12.58,
+    "word": " her",
+    "prob": 0.997
+   },
+   {
+    "start": 12.58,
+    "end": 12.92,
+    "word": " palace,",
+    "prob": 0.971
+   }
+  ]
+ },
+ {
+  "start": 13.22,
+  "end": 14.62,
+  "text": "so she hid from him in a cave.",
+  "words": [
+   {
+    "start": 13.22,
+    "end": 13.42,
+    "word": " so",
+    "prob": 0.986
+   },
+   {
+    "start": 13.42,
+    "end": 13.58,
+    "word": " she",
+    "prob": 0.986
+   },
+   {
+    "start": 13.58,
+    "end": 13.78,
+    "word": " hid",
+    "prob": 1.0
+   },
+   {
+    "start": 13.78,
+    "end": 13.98,
+    "word": " from",
+    "prob": 0.997
+   },
+   {
+    "start": 13.98,
+    "end": 14.14,
+    "word": " him",
+    "prob": 0.998
+   },
+   {
+    "start": 14.14,
+    "end": 14.26,
+    "word": " in",
+    "prob": 0.998
+   },
+   {
+    "start": 14.26,
+    "end": 14.42,
+    "word": " a",
+    "prob": 0.987
+   },
+   {
+    "start": 14.42,
+    "end": 14.62,
+    "word": " cave.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 15.0,
+  "end": 17.28,
+  "text": "Three, Loki got Baldr killed,",
+  "words": [
+   {
+    "start": 15.0,
+    "end": 15.34,
+    "word": " Three,",
+    "prob": 0.998
+   },
+   {
+    "start": 16.26,
+    "end": 16.26,
+    "word": " Loki",
+    "prob": 0.91
+   },
+   {
+    "start": 16.26,
+    "end": 16.52,
+    "word": " got",
+    "prob": 0.996
+   },
+   {
+    "start": 16.52,
+    "end": 17.0,
+    "word": " Baldr",
+    "prob": 0.456
+   },
+   {
+    "start": 17.0,
+    "end": 17.28,
+    "word": " killed,",
+    "prob": 0.993
+   }
+  ]
+ },
+ {
+  "start": 17.54,
+  "end": 20.2,
+  "text": "so he hid from the gods in a waterfall as a salmon.",
+  "words": [
+   {
+    "start": 17.54,
+    "end": 17.74,
+    "word": " so",
+    "prob": 0.994
+   },
+   {
+    "start": 17.74,
+    "end": 17.88,
+    "word": " he",
+    "prob": 0.99
+   },
+   {
+    "start": 17.88,
+    "end": 18.06,
+    "word": " hid",
+    "prob": 1.0
+   },
+   {
+    "start": 18.06,
+    "end": 18.28,
+    "word": " from",
+    "prob": 0.998
+   },
+   {
+    "start": 18.28,
+    "end": 18.44,
+    "word": " the",
+    "prob": 0.999
+   },
+   {
+    "start": 18.44,
+    "end": 18.68,
+    "word": " gods",
+    "prob": 0.99
+   },
+   {
+    "start": 18.68,
+    "end": 18.86,
+    "word": " in",
+    "prob": 0.989
+   },
+   {
+    "start": 18.86,
+    "end": 18.96,
+    "word": " a",
+    "prob": 0.991
+   },
+   {
+    "start": 18.96,
+    "end": 19.44,
+    "word": " waterfall",
+    "prob": 0.992
+   },
+   {
+    "start": 19.44,
+    "end": 19.82,
+    "word": " as",
+    "prob": 0.914
+   },
+   {
+    "start": 19.82,
+    "end": 19.98,
+    "word": " a",
+    "prob": 0.997
+   },
+   {
+    "start": 19.98,
+    "end": 20.2,
+    "word": " salmon.",
+    "prob": 0.983
+   }
+  ]
+ },
+ {
+  "start": 20.48,
+  "end": 23.3,
+  "text": "Two, Agni, the god of fire, hid in the ocean",
+  "words": [
+   {
+    "start": 20.48,
+    "end": 20.78,
+    "word": " Two,",
+    "prob": 0.998
+   },
+   {
+    "start": 21.08,
+    "end": 21.26,
+    "word": " Agni,",
+    "prob": 0.932
+   },
+   {
+    "start": 21.4,
+    "end": 21.5,
+    "word": " the",
+    "prob": 0.995
+   },
+   {
+    "start": 21.5,
+    "end": 21.68,
+    "word": " god",
+    "prob": 0.753
+   },
+   {
+    "start": 21.68,
+    "end": 21.82,
+    "word": " of",
+    "prob": 0.999
+   },
+   {
+    "start": 21.82,
+    "end": 22.26,
+    "word": " fire,",
+    "prob": 0.968
+   },
+   {
+    "start": 22.5,
+    "end": 22.7,
+    "word": " hid",
+    "prob": 0.998
+   },
+   {
+    "start": 22.7,
+    "end": 22.88,
+    "word": " in",
+    "prob": 0.999
+   },
+   {
+    "start": 22.88,
+    "end": 22.98,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 22.98,
+    "end": 23.3,
+    "word": " ocean",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 23.3,
+  "end": 25.02,
+  "text": "because of a curse from a sage.",
+  "words": [
+   {
+    "start": 23.3,
+    "end": 23.82,
+    "word": " because",
+    "prob": 0.918
+   },
+   {
+    "start": 23.82,
+    "end": 23.96,
+    "word": " of",
+    "prob": 0.999
+   },
+   {
+    "start": 23.96,
+    "end": 24.08,
+    "word": " a",
+    "prob": 0.996
+   },
+   {
+    "start": 24.08,
+    "end": 24.34,
+    "word": " curse",
+    "prob": 0.997
+   },
+   {
+    "start": 24.34,
+    "end": 24.58,
+    "word": " from",
+    "prob": 0.997
+   },
+   {
+    "start": 24.58,
+    "end": 24.72,
+    "word": " a",
+    "prob": 0.992
+   },
+   {
+    "start": 24.72,
+    "end": 25.02,
+    "word": " sage.",
+    "prob": 0.989
+   }
+  ]
+ },
+ {
+  "start": 25.44,
+  "end": 27.74,
+  "text": "One, Indra, the king of the gods,",
+  "words": [
+   {
+    "start": 25.44,
+    "end": 25.74,
+    "word": " One,",
+    "prob": 0.996
+   },
+   {
+    "start": 26.52,
+    "end": 26.52,
+    "word": " Indra,",
+    "prob": 0.932
+   },
+   {
+    "start": 26.86,
+    "end": 26.96,
+    "word": " the",
+    "prob": 0.997
+   },
+   {
+    "start": 26.96,
+    "end": 27.16,
+    "word": " king",
+    "prob": 0.967
+   },
+   {
+    "start": 27.16,
+    "end": 27.3,
+    "word": " of",
+    "prob": 0.999
+   },
+   {
+    "start": 27.3,
+    "end": 27.44,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 27.44,
+    "end": 27.74,
+    "word": " gods,",
+    "prob": 0.996
+   }
+  ]
+ },
+ {
+  "start": 28.06,
+  "end": 29.52,
+  "text": "hid from the thing he killed,",
+  "words": [
+   {
+    "start": 28.06,
+    "end": 28.24,
+    "word": " hid",
+    "prob": 1.0
+   },
+   {
+    "start": 28.24,
+    "end": 28.5,
+    "word": " from",
+    "prob": 0.998
+   },
+   {
+    "start": 28.5,
+    "end": 28.66,
+    "word": " the",
+    "prob": 0.997
+   },
+   {
+    "start": 28.66,
+    "end": 28.88,
+    "word": " thing",
+    "prob": 0.994
+   },
+   {
+    "start": 28.88,
+    "end": 29.1,
+    "word": " he",
+    "prob": 0.998
+   },
+   {
+    "start": 29.1,
+    "end": 29.52,
+    "word": " killed,",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 29.52,
+  "end": 31.22,
+  "text": "inside a lotus stem.",
+  "words": [
+   {
+    "start": 29.52,
+    "end": 30.2,
+    "word": " inside",
+    "prob": 0.845
+   },
+   {
+    "start": 30.2,
+    "end": 30.48,
+    "word": " a",
+    "prob": 0.963
+   },
+   {
+    "start": 30.48,
+    "end": 30.9,
+    "word": " lotus",
+    "prob": 0.799
+   },
+   {
+    "start": 30.9,
+    "end": 31.22,
+    "word": " stem.",
+    "prob": 0.995
+   }
+  ]
+ },
+ {
+  "start": 31.88,
+  "end": 34.38,
+  "text": "Send this to someone who hides from their problems",
+  "words": [
+   {
+    "start": 31.88,
+    "end": 32.14,
+    "word": " Send",
+    "prob": 0.978
+   },
+   {
+    "start": 32.14,
+    "end": 32.42,
+    "word": " this",
+    "prob": 0.996
+   },
+   {
+    "start": 32.42,
+    "end": 32.62,
+    "word": " to",
+    "prob": 0.993
+   },
+   {
+    "start": 32.62,
+    "end": 33.02,
+    "word": " someone",
+    "prob": 0.994
+   },
+   {
+    "start": 33.02,
+    "end": 33.28,
+    "word": " who",
+    "prob": 0.995
+   },
+   {
+    "start": 33.28,
+    "end": 33.58,
+    "word": " hides",
+    "prob": 0.997
+   },
+   {
+    "start": 33.58,
+    "end": 33.82,
+    "word": " from",
+    "prob": 0.997
+   },
+   {
+    "start": 33.82,
+    "end": 33.98,
+    "word": " their",
+    "prob": 0.989
+   },
+   {
+    "start": 33.98,
+    "end": 34.38,
+    "word": " problems",
+    "prob": 0.991
+   }
+  ]
+ },
+ {
+  "start": 34.38,
+  "end": 35.28,
+  "text": "because...",
+  "words": [
+   {
+    "start": 34.38,
+    "end": 35.28,
+    "word": " because...",
+    "prob": 0.668
+   }
+  ]
+ }
+]
