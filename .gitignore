@@ -1,3 +1,6 @@
 renders/
 __pycache__/
 *.part.mp4
+engine/render5_local
+engine/grid.jpg
+engine/still_*.jpg

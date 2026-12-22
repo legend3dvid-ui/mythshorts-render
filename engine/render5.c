@@ -474,6 +474,11 @@ static void initChars(void) {
     CS[24] = (charStyle){V(0.85f, 0.62f, 0.5f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.55f, 0.08f, 0.1f), V(0.2f, 0.2f, 0.25f), V(0.2f, 0.12f, 0.08f), 0, 0.3f, 0, 1.1f}; // Gronw
     CS[25] = (charStyle){V(0.8f, 0.55f, 0.38f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.75f, 0.08f, 0.12f), V(1.0f, 0.75f, 0.1f), V(0.9f, 0.7f, 0.1f), 5, 0.06f, 1, 1.25f}; // Hiranyakashipu
     for (int i = 26; i < 40; i++) CS[i] = CS[0];
+    CS[36] = (charStyle){V(0.88f, 0.65f, 0.5f), V(0.06f, 0.04f, 0.04f), V(0.06f, 0.04f, 0.04f), V(0.5f, 0.1f, 0.55f), V(1.0f, 0.75f, 0.1f), V(0.9f, 0.7f, 0.2f), 10, 0.0f, 1, 0.95f}; // Queen Jezebel
+    CS[37] = (charStyle){V(0.98f, 0.82f, 0.7f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.98f, 0.96f, 0.92f), V(0.9f, 0.12f, 0.12f), V(0.9f, 0.7f, 0.2f), 9, 0.0f, 1, 0.92f}; // Amaterasu
+    CS[38] = (charStyle){V(0.9f, 0.7f, 0.56f), V(0.08f, 0.08f, 0.12f), V(0.08f, 0.08f, 0.12f), V(0.15f, 0.2f, 0.45f), V(0.75f, 0.75f, 0.8f), V(0.15f, 0.15f, 0.2f), 7, 0.25f, 0, 1.15f}; // Susanoo
+    CS[39] = (charStyle){V(0.92f, 0.3f, 0.15f), V(1.0f, 0.55f, 0.05f), V(1.0f, 0.6f, 0.05f), V(1.0f, 0.55f, 0.08f), V(1.0f, 0.85f, 0.15f), V(0.7f, 0.25f, 0.08f), 7, 0.12f, 1, 1.1f};    // Agni
+
     CS[26] = (charStyle){V(0.9f, 0.68f, 0.55f), V(0.96f, 0.96f, 0.98f), V(0.95f, 0.95f, 0.97f), V(0.98f, 0.97f, 0.93f), V(1.0f, 0.75f, 0.12f), V(0.85f, 0.65f, 0.2f), 1, 0.55f, 1, 1.25f}; // Zeus
     CS[27] = (charStyle){V(0.72f, 0.48f, 0.32f), V(0.12f, 0.07f, 0.04f), V(0.12f, 0.07f, 0.04f), V(0.45f, 0.28f, 0.15f), V(0.3f, 0.18f, 0.1f), V(0.25f, 0.15f, 0.08f), 0, 0.32f, 0, 1.3f};  // Hephaestus
     CS[28] = (charStyle){V(0.95f, 0.75f, 0.62f), V(0.25f, 0.13f, 0.06f), V(0.3f, 0.16f, 0.07f), V(0.85f, 0.65f, 0.2f), V(0.15f, 0.35f, 0.85f), V(0.7f, 0.5f, 0.15f), 12, 0.0f, 1, 0.95f}; // Athena
@@ -1124,6 +1129,49 @@ static hit sdProp37(v3 p, float kind, const float *q) {
             float sp = fabsf(r - (0.25f + 0.1f * a + 0.2f * i)) - 0.05f;
             best = fminf(best, fmaxf(sp, fabsf(c.y - 0.2f * i - 0.1f * sinf(a * 2.0f)) - 0.06f)); }
         U(&h, fmaxf(best, len(p) - 1.0f), PM(P_PURPLE));
+    } else if (k == 13) { // desert bush (q0 = shake)
+        v3 b = sub(p, V(0.05f * q[0] * sinf(gtime * 40.0f), 0, 0)); float bush = 1e9f;
+        for (int i = 0; i < 7; i++) { float a = i * 0.9f; bush = smin(bush, sdSph(sub(b, V(0.42f * cosf(a) * (i > 0), 0.45f + 0.18f * (i == 0) + 0.08f * sinf(a * 3.0f), 0.38f * sinf(a) * (i > 0))), 0.38f - 0.05f * (i > 0)), 0.12f); }
+        bush += 0.03f * (vnoise(mul(b, 9.0f)) - 0.5f);
+        U(&h, bush, PM(P_LEAF));
+        U(&h, sdCap(b, V(0, 0, 0), V(0, 0.3f, 0), 0.06f), PM(P_TRUNK));
+    } else if (k == 14) { // pillar of fire from the sky (q0 = strength)
+        float st = q[0]; if (st > 0.01f) {
+            float r = (0.15f + 0.55f * st) * (1.0f + 0.12f * sinf(p.y * 3.0f - gtime * 30.0f));
+            float beam = fmaxf(len2(p.x, p.z) - r, fmaxf(-p.y, p.y - 14.0f));
+            U(&h, beam, M_FLAME);
+            U(&h, fmaxf(len2(p.x, p.z) - r * 0.45f, fmaxf(-p.y, p.y - 14.0f)), PM(P_EYEGLOW)); }
+    } else if (k == 15) { // rock cliff with a waterfall falling at the front (x in [-0.7,0.7])
+        float rock = sdBox(sub(p, V(0, 2.2f, -1.5f)), V(2.6f, 2.4f, 0.6f), 0.3f) + 0.15f * (vnoise(mul(p, 1.6f)) - 0.5f);
+        rock = fmaxf(rock, -sdBox(sub(p, V(0, 2.2f, -0.4f)), V(0.85f, 2.6f, 0.9f), 0.0f));
+        U(&h, rock, PM(P_ROCKG));
+        float sheet = sdBox(sub(p, V(0, 2.2f, -0.9f)), V(0.8f, 2.35f, 0.08f), 0.06f);
+        float streak = 0.5f + 0.5f * sinf(p.y * 9.0f + gtime * 28.0f + 5.0f * sinf(p.x * 7.0f));
+        U(&h, sheet, streak > 0.75f ? PM(P_WHITE) : PM(P_SKYBLUE));
+        for (int i = 0; i < 5; i++) U(&h, sdSph(sub(p, V(-0.6f + 0.3f * i, -0.05f + 0.06f * sinf(gtime * 9.0f + i), 0.1f + 0.15f * (i & 1))), 0.26f), PM(P_WHITE));
+    } else if (k == 16) { // salmon with Loki's little horns, facing +x (q0 = wiggle)
+        float w = 0.35f * sinf(gtime * 14.0f) * (0.4f + q[0]);
+        v3 f = p; f.z -= w * fmaxf(0.0f, -f.x) * 0.6f;
+        float body = sdEll(f, V(0.45f, 0.17f, 0.11f));
+        float tail = sdBox(rotY(sub(f, V(-0.52f, 0, 0)), 0.0f), V(0.1f, 0.15f, 0.02f), 0.02f);
+        float fin = sdBox(sub(f, V(0.0f, 0.17f, 0)), V(0.12f, 0.06f, 0.015f), 0.02f);
+        U(&h, smin(smin(body, tail, 0.05f), fin, 0.03f), f.y > -0.04f ? PM(P_PINK) : PM(P_WHITE));
+        U(&h, sdBox(sub(f, V(0.05f, -0.0f, 0)), V(0.3f, 0.025f, 0.115f), 0.0f) + 0.002f, PM(P_ORANGE));
+        for (int s = -1; s <= 1; s += 2) {
+            U(&h, sdSph(sub(f, V(0.3f, 0.05f, 0.09f * s)), 0.035f), PM(P_WHITE));
+            U(&h, sdSph(sub(f, V(0.32f, 0.05f, 0.11f * s)), 0.018f), PM(P_BLACK));
+            U(&h, sdRoundCone(sub(f, V(0.22f, 0.12f, 0.06f * s)), V(0, 0, 0), V(-0.04f, 0.16f, 0.05f * s), 0.03f, 0.008f), M_GOLD); }
+        U(&h, sdTorus(sub(f, V(0.22f, 0.13f, 0)), 0.07f, 0.02f), PM(P_GREEN));
+    } else if (k == 17) { // lotus: stem from the bed, pads at the water line y=0, flower on top (q0 = open)
+        float op = q[0];
+        U(&h, sdCap(p, V(0, -1.2f, 0), V(0.03f * sinf(gtime), 0.35f, 0), 0.07f), PM(P_GREEN));
+        for (int i = 0; i < 3; i++) { v3 c = sub(p, V(0.6f * cosf(i * 2.3f + 0.4f), 0.0f, 0.6f * sinf(i * 2.3f + 0.4f)));
+            U(&h, fmaxf(sdCyl(c, 0.012f, 0.42f - 0.06f * i), -sdBox(rotY(c, i * 1.3f), V(0.4f, 0.1f, 0.03f), 0.0f) - 0.0f), PM(P_LEAF)); }
+        v3 f = sub(p, V(0, 0.42f, 0));
+        for (int i = 0; i < 8; i++) { float a = i * 0.785f; v3 r = rotY(f, a); float t = 0.35f + 0.55f * op + 0.2f * (i & 1);
+            v3 rr = rotX(sub(r, V(0, 0, 0.12f)), -t);
+            U(&h, sdEll(sub(rr, V(0, 0.2f, 0)), V(0.09f, 0.22f, 0.04f)), PM(P_PINK)); }
+        U(&h, sdCyl(sub(f, V(0, 0.05f, 0)), 0.05f, 0.09f), PM(P_YELLOW));
     } else if (k == 5) { // stone pillar that bursts open (q0)
         float burst = q[0];
         v3 c = p; float col = sdCyl(sub(c, V(0, 1.3f, 0)), 1.3f, 0.32f);
@@ -1363,7 +1411,7 @@ static hit envSDF(v3 p) {
     case 17: { // Egyptian desert at sunset: dunes + pyramids + palms
         float g = 0.25f * sinf(p.x * 0.4f + 0.7f) * sinf(p.z * 0.35f) + 0.12f * sinf(p.x * 1.1f - p.z * 0.7f);
         U(&h, (p.y - g) * 0.8f, PM(P_SAND));
-        for (int i = 0; i < 3; i++) {
+        if (SP[3] < 0.5f) for (int i = 0; i < 3; i++) {
             v3 c = V(-9.0f + i * 7.5f, 0, -22.0f - i * 6.0f); float s = 5.0f + 2.0f * (i == 1);
             v3 q = sub(p, c); q.x = fabsf(q.x); q.z = fabsf(q.z);
             float pyr = fmaxf(fmaxf(q.x, q.z) * 1.0f + q.y - s, -q.y) * 0.7f;
@@ -2275,6 +2323,8 @@ int main(void) {
         if (sscanf(s, "%d %d %f %f %f %f %f %f %f %d %f%n", &W, &H, &cx, &cy, &cz, &tx, &ty, &tz, &fov, &scene, &gtime, &off) < 11) continue;
         s += off;
         for (int k = 0; k < 8; k++) { sscanf(s, "%f%n", &SP[k], &off); s += off; }
+        if (SP[7] > 0.5f) { PAL[P_DRAGON] = V(0.16f, 0.06f, 0.22f); PAL[P_DRAGONB] = V(0.45f, 0.2f, 0.5f); PAL[P_FIN] = V(0.6f, 0.05f, 0.35f); }   // Vritra: dark serpent
+        else { PAL[P_DRAGON] = V(0.02f, 0.55f, 0.5f); PAL[P_DRAGONB] = V(0.95f, 0.85f, 0.55f); PAL[P_FIN] = V(0.9f, 0.15f, 0.1f); }
         sscanf(s, "%d%n", &n, &off); s += off; nobj = n > MAXOBJ ? MAXOBJ : n;
         for (int i = 0; i < nobj; i++) {
             obj *o = &objs[i];
@@ -2302,7 +2352,7 @@ int main(void) {
                 case 34: o->bound = 1.05f; break;
                 case 35: o->bound = 3.4f; o->bc = V(0.3f, 1.2f, 0); break;
                 case 36: o->bound = 0.4f; break;
-                case 37: { int k = (int)(o->prm + 0.5f); o->bound = k == 1 ? 3.8f : (k == 5 ? 2.9f : (k == 0 ? 1.0f : (k == 4 ? 0.7f : (k == 6 ? 7.5f : (k == 9 ? 3.8f : (k == 8 ? 0.3f : 1.5f)))))); o->bc = k == 1 ? V(0, 2.0f, 0) : (k == 5 ? V(0, 1.35f, 0) : (k == 0 ? V(0, 0.4f, 0) : (k == 6 ? V(0.3f, 3.3f, 0) : (k == 9 ? V(0, 1.8f, 0) : (k == 7 ? V(0, 1.3f, 0) : V(0, 0, 0)))))); break; }
+                case 37: { int k = (int)(o->prm + 0.5f); o->bound = k == 14 ? 14.5f : k == 15 ? 5.5f : k == 17 ? 1.9f : k == 1 ? 3.8f : (k == 5 ? 2.9f : (k == 0 ? 1.0f : (k == 4 ? 0.7f : (k == 6 ? 7.5f : (k == 9 ? 3.8f : (k == 8 ? 0.3f : 1.5f)))))); o->bc = k == 14 ? V(0, 7.0f, 0) : k == 15 ? V(0, 2.2f, -0.6f) : k == 17 ? V(0, -0.3f, 0) : k == 1 ? V(0, 2.0f, 0) : (k == 5 ? V(0, 1.35f, 0) : (k == 0 ? V(0, 0.4f, 0) : (k == 6 ? V(0.3f, 3.3f, 0) : (k == 9 ? V(0, 1.8f, 0) : (k == 7 ? V(0, 1.3f, 0) : V(0, 0, 0)))))); break; }
                 case 38: o->bound = 1.2f; o->bc = V(0, 0.3f, 0.2f); break;
                 case 39: o->bound = 1.2f; o->bc = V(0, 0.6f, 0.1f); break;
                 default: o->bound = 1.0f;

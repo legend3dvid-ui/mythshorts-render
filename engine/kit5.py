@@ -14,7 +14,7 @@ def back(x, s=1.7): x=clamp(x); x-=1; return x*x*((s+1)*x+s)+1     # overshoot
 def V3(a,b,t): return tuple(np.array(a,float)+(np.array(b,float)-np.array(a,float))*t)
 DOGQ=dict(phase=0,gait=1,lie=2,hp=3,hy=4,jaw=5,tongue=6,wag=7,tailup=8,earflat=9,eyes=10,wings=11,bpitch=12,lift=13,glow=14,roll=15,blood=16,age=17,swim=18,thin=19)
 HUMQ=dict(rs=0,re=1,ls=2,le=3,leg=4,eyes=5,mouth=6,lean=7,held=8,hang=9,turn=10,brow=11,rab=12,lab=13,kneel=14,tilt=15,belly=16,glow=18)
-CHAR={'kronos':10,'rhea':11,'indra':12,'vishnu':13,'villager':14,'villager2':15,'baldr':16,'narasimha':17,'namuchi':18,'loki':19,'ra':20,'isis':21,'lleu':22,'blodeuwedd':23,'gronw':24,'hiranya':25,'zeus':26,'hephaestus':27,'athena':28,'odin':29,'paul':30,'eutychus':31,'sage':32,'yuvanashva':33,'ashtavakra':34,'listener':35}
+CHAR={'kronos':10,'rhea':11,'indra':12,'vishnu':13,'villager':14,'villager2':15,'baldr':16,'narasimha':17,'namuchi':18,'loki':19,'ra':20,'isis':21,'lleu':22,'blodeuwedd':23,'gronw':24,'hiranya':25,'zeus':26,'hephaestus':27,'athena':28,'odin':29,'paul':30,'eutychus':31,'sage':32,'yuvanashva':33,'ashtavakra':34,'listener':35,'elijah':1,'jezebel':36,'amaterasu':37,'susanoo':38,'agni':39}
 DOG={'skoll':8,'hati':9}
 HANQ=dict(reach=0,tuck=1,mouth=2,tail=3,eyes=4,turn=5,pat=6,tilt=7,reach2=8,look=9)
 def _o(t,pos,yaw,pitch,s,prm,q):
@@ -77,7 +77,7 @@ def place(cam, tgt, fov, W, H, nx, ny, dist):
     return tuple(cam+d*dist)
 def face_yaw(frm, to): return math.atan2(to[0]-frm[0], to[2]-frm[2])
 
-PROP={'tub':0,'shelter':1,'dart':2,'spear':3,'foam':4,'pillar':5,'tree':6,'runes':7,'lamp':8,'house':9,'glowpot':10,'halo':11,'curse':12}
+PROP={'tub':0,'shelter':1,'dart':2,'spear':3,'foam':4,'pillar':5,'tree':6,'runes':7,'lamp':8,'house':9,'glowpot':10,'halo':11,'curse':12,'bush':13,'firebeam':14,'waterfall':15,'salmon':16,'lotus':17}
 def prop37(kind,pos,yaw=0,s=1,pitch=0,q=(0,)): return _o(37,pos,yaw,pitch,s,PROP[kind],list(q))
 def snake(pos,yaw=0,s=1,rise=0,strike=0,phase=0,mouth=0): return _o(38,pos,yaw,0,s,0,[rise,strike,phase,mouth])
 def goat(pos,yaw=0,s=1,bob=0): return _o(39,pos,yaw,0,s,0,[bob])
