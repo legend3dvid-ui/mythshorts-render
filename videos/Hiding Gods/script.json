@@ -1,0 +1,14 @@
+[
+ {"id": "01_hook", "ex": 0.85, "cfg": 0.3, "gap": 0.12,
+  "text": "The king of the gods hid... inside a lotus stem. But first,"},
+ {"id": "02_elijah", "ex": 0.65, "cfg": 0.42, "gap": 0.12,
+  "text": "number five. Elijah called fire down from the sky... then hid from the queen inside a bush."},
+ {"id": "03_amaterasu", "ex": 0.65, "cfg": 0.42, "gap": 0.12,
+  "text": "Four. Ahma-teh-rah-soo's brother wrecked her palace, so she hid from him in a cave."},
+ {"id": "04_loki", "ex": 0.65, "cfg": 0.42, "gap": 0.12,
+  "text": "Three. Loki got Balder killed, so he hid from the gods in a waterfall... as a salmon."},
+ {"id": "05_agni", "ex": 0.7, "cfg": 0.4, "gap": 0.12,
+  "text": "Two. Ugnee, the god of fire, hid in the ocean... because of a curse from a sage."},
+ {"id": "06_indra", "ex": 0.85, "cfg": 0.32, "gap": 0.0,
+  "text": "One. Indra, the king of the gods, hid from the thing he killed... inside a lotus stem. Send this to someone who hides from their problems, because"}
+]
