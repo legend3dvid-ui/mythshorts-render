@@ -5,5 +5,5 @@
  {"id": "04_stay", "ex": 0.85, "cfg": 0.32, "gap": 0.35, "text": "He screamed for help. The sage yelled one word. Stay!"},
  {"id": "05_stuck", "ex": 0.65, "cfg": 0.42, "gap": 0.15, "text": "The gods wouldn't take him back. The sage wouldn't let him fall."},
  {"id": "06_forever", "ex": 0.7, "cfg": 0.4, "gap": 0.2, "text": "So he is still up there. Upside down. Forever."},
- {"id": "07_cta", "ex": 0.7, "cfg": 0.4, "gap": 0.0, "text": "Did you know he's the Southern Cross? Send this to a friend who's always stuck."}
+ {"id": "07_cta", "ex": 0.7, "cfg": 0.4, "gap": 0.0, "text": "Send this to a friend who's always stuck in the middle."}
 ]
