@@ -1,16 +1,9 @@
 [
- {"id": "01_hook", "ex": 0.85, "cfg": 0.3, "gap": 0.15,
-  "text": "This king is falling out of heaven... and he is never going to land."},
- {"id": "02_wish", "ex": 0.65, "cfg": 0.42, "gap": 0.15,
-  "text": "He wanted to enter heaven while still alive. His guru said no... so an angry sage launched him up there himself."},
- {"id": "03_gods", "ex": 0.65, "cfg": 0.42, "gap": 0.2,
-  "text": "The gods took one look at him... and threw him out."},
- {"id": "04_stay", "ex": 0.85, "cfg": 0.32, "gap": 0.35,
-  "text": "He screamed for help. The sage yelled one word. Stay!"},
- {"id": "05_stuck", "ex": 0.65, "cfg": 0.42, "gap": 0.15,
-  "text": "Now the gods would not take him back, and the sage would not let him fall."},
- {"id": "06_forever", "ex": 0.7, "cfg": 0.4, "gap": 0.2,
-  "text": "So he is still up there. Upside down. Forever."},
- {"id": "07_loop", "ex": 0.7, "cfg": 0.38, "gap": 0.0,
-  "text": "Look for the Southern Cross tonight, and you can still see..."}
+ {"id": "01_hook", "ex": 0.85, "cfg": 0.3, "gap": 0.15, "text": "This king is falling out of heaven... and he is never going to land."},
+ {"id": "02_wish", "ex": 0.65, "cfg": 0.42, "gap": 0.15, "text": "He wanted to enter heaven while still alive. His guru said no... so an angry sage launched him up there himself."},
+ {"id": "03_gods", "ex": 0.65, "cfg": 0.42, "gap": 0.2, "text": "The gods took one look at him... and threw him out."},
+ {"id": "04_stay", "ex": 0.85, "cfg": 0.32, "gap": 0.35, "text": "He screamed for help. The sage yelled one word. Stay!"},
+ {"id": "05_stuck", "ex": 0.65, "cfg": 0.42, "gap": 0.15, "text": "The gods wouldn't take him back. The sage wouldn't let him fall."},
+ {"id": "06_forever", "ex": 0.7, "cfg": 0.4, "gap": 0.2, "text": "So he is still up there. Upside down. Forever."},
+ {"id": "07_cta", "ex": 0.7, "cfg": 0.4, "gap": 0.0, "text": "Did you know you can actually see him? In India, the Southern Cross is called Trih-shun-koo. Send this to a friend who's always stuck in the middle."}
 ]
