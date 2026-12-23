@@ -1,0 +1,599 @@
+[
+ {
+  "start": 0.0,
+  "end": 3.56,
+  "text": "This king is falling out of heaven and he is never going to land.",
+  "words": [
+   {
+    "start": 0.0,
+    "end": 0.2,
+    "word": " This",
+    "prob": 0.63
+   },
+   {
+    "start": 0.2,
+    "end": 0.44,
+    "word": " king",
+    "prob": 0.741
+   },
+   {
+    "start": 0.44,
+    "end": 0.66,
+    "word": " is",
+    "prob": 0.998
+   },
+   {
+    "start": 0.66,
+    "end": 1.02,
+    "word": " falling",
+    "prob": 0.996
+   },
+   {
+    "start": 1.02,
+    "end": 1.32,
+    "word": " out",
+    "prob": 0.999
+   },
+   {
+    "start": 1.32,
+    "end": 1.5,
+    "word": " of",
+    "prob": 0.998
+   },
+   {
+    "start": 1.5,
+    "end": 1.72,
+    "word": " heaven",
+    "prob": 0.874
+   },
+   {
+    "start": 1.72,
+    "end": 2.3,
+    "word": " and",
+    "prob": 0.55
+   },
+   {
+    "start": 2.3,
+    "end": 2.42,
+    "word": " he",
+    "prob": 0.982
+   },
+   {
+    "start": 2.42,
+    "end": 2.54,
+    "word": " is",
+    "prob": 0.829
+   },
+   {
+    "start": 2.54,
+    "end": 2.82,
+    "word": " never",
+    "prob": 0.997
+   },
+   {
+    "start": 2.82,
+    "end": 3.08,
+    "word": " going",
+    "prob": 0.996
+   },
+   {
+    "start": 3.08,
+    "end": 3.28,
+    "word": " to",
+    "prob": 0.999
+   },
+   {
+    "start": 3.28,
+    "end": 3.56,
+    "word": " land.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 3.92,
+  "end": 6.26,
+  "text": "He wanted to enter heaven while still alive.",
+  "words": [
+   {
+    "start": 3.92,
+    "end": 4.0,
+    "word": " He",
+    "prob": 0.995
+   },
+   {
+    "start": 4.0,
+    "end": 4.26,
+    "word": " wanted",
+    "prob": 0.994
+   },
+   {
+    "start": 4.26,
+    "end": 4.46,
+    "word": " to",
+    "prob": 0.998
+   },
+   {
+    "start": 4.46,
+    "end": 4.72,
+    "word": " enter",
+    "prob": 0.999
+   },
+   {
+    "start": 4.72,
+    "end": 5.08,
+    "word": " heaven",
+    "prob": 0.964
+   },
+   {
+    "start": 5.08,
+    "end": 5.58,
+    "word": " while",
+    "prob": 0.952
+   },
+   {
+    "start": 5.58,
+    "end": 5.86,
+    "word": " still",
+    "prob": 0.997
+   },
+   {
+    "start": 5.86,
+    "end": 6.26,
+    "word": " alive.",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 6.74,
+  "end": 10.42,
+  "text": "His guru said no, so an angry sage launched him up there himself.",
+  "words": [
+   {
+    "start": 6.74,
+    "end": 6.9,
+    "word": " His",
+    "prob": 0.995
+   },
+   {
+    "start": 6.9,
+    "end": 7.12,
+    "word": " guru",
+    "prob": 0.666
+   },
+   {
+    "start": 7.12,
+    "end": 7.44,
+    "word": " said",
+    "prob": 0.998
+   },
+   {
+    "start": 7.44,
+    "end": 7.78,
+    "word": " no,",
+    "prob": 0.828
+   },
+   {
+    "start": 8.0,
+    "end": 8.24,
+    "word": " so",
+    "prob": 0.989
+   },
+   {
+    "start": 8.24,
+    "end": 8.36,
+    "word": " an",
+    "prob": 0.994
+   },
+   {
+    "start": 8.36,
+    "end": 8.72,
+    "word": " angry",
+    "prob": 0.999
+   },
+   {
+    "start": 8.72,
+    "end": 9.04,
+    "word": " sage",
+    "prob": 0.927
+   },
+   {
+    "start": 9.04,
+    "end": 9.5,
+    "word": " launched",
+    "prob": 0.996
+   },
+   {
+    "start": 9.5,
+    "end": 9.7,
+    "word": " him",
+    "prob": 0.997
+   },
+   {
+    "start": 9.7,
+    "end": 9.84,
+    "word": " up",
+    "prob": 0.998
+   },
+   {
+    "start": 9.84,
+    "end": 10.02,
+    "word": " there",
+    "prob": 0.998
+   },
+   {
+    "start": 10.02,
+    "end": 10.42,
+    "word": " himself.",
+    "prob": 0.994
+   }
+  ]
+ },
+ {
+  "start": 10.8,
+  "end": 13.24,
+  "text": "The gods took one look at him and threw him out.",
+  "words": [
+   {
+    "start": 10.8,
+    "end": 10.9,
+    "word": " The",
+    "prob": 0.995
+   },
+   {
+    "start": 10.9,
+    "end": 11.12,
+    "word": " gods",
+    "prob": 0.959
+   },
+   {
+    "start": 11.12,
+    "end": 11.42,
+    "word": " took",
+    "prob": 0.998
+   },
+   {
+    "start": 11.42,
+    "end": 11.68,
+    "word": " one",
+    "prob": 0.998
+   },
+   {
+    "start": 11.68,
+    "end": 11.9,
+    "word": " look",
+    "prob": 0.998
+   },
+   {
+    "start": 11.9,
+    "end": 12.02,
+    "word": " at",
+    "prob": 0.999
+   },
+   {
+    "start": 12.02,
+    "end": 12.22,
+    "word": " him",
+    "prob": 0.997
+   },
+   {
+    "start": 12.22,
+    "end": 12.54,
+    "word": " and",
+    "prob": 0.985
+   },
+   {
+    "start": 12.54,
+    "end": 12.8,
+    "word": " threw",
+    "prob": 0.985
+   },
+   {
+    "start": 12.8,
+    "end": 12.94,
+    "word": " him",
+    "prob": 0.999
+   },
+   {
+    "start": 12.94,
+    "end": 13.24,
+    "word": " out.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 13.56,
+  "end": 14.56,
+  "text": "He screamed for help.",
+  "words": [
+   {
+    "start": 13.56,
+    "end": 13.66,
+    "word": " He",
+    "prob": 0.997
+   },
+   {
+    "start": 13.66,
+    "end": 14.0,
+    "word": " screamed",
+    "prob": 0.993
+   },
+   {
+    "start": 14.0,
+    "end": 14.32,
+    "word": " for",
+    "prob": 0.999
+   },
+   {
+    "start": 14.32,
+    "end": 14.56,
+    "word": " help.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 15.02,
+  "end": 16.78,
+  "text": "The sage yelled one word, stay!",
+  "words": [
+   {
+    "start": 15.02,
+    "end": 15.14,
+    "word": " The",
+    "prob": 0.996
+   },
+   {
+    "start": 15.14,
+    "end": 15.4,
+    "word": " sage",
+    "prob": 0.985
+   },
+   {
+    "start": 15.4,
+    "end": 15.66,
+    "word": " yelled",
+    "prob": 0.996
+   },
+   {
+    "start": 15.66,
+    "end": 15.92,
+    "word": " one",
+    "prob": 0.991
+   },
+   {
+    "start": 15.92,
+    "end": 16.26,
+    "word": " word,",
+    "prob": 0.998
+   },
+   {
+    "start": 16.78,
+    "end": 16.78,
+    "word": " stay!",
+    "prob": 0.153
+   }
+  ]
+ },
+ {
+  "start": 17.34,
+  "end": 18.86,
+  "text": "The gods wouldn't take him back.",
+  "words": [
+   {
+    "start": 17.34,
+    "end": 17.54,
+    "word": " The",
+    "prob": 0.988
+   },
+   {
+    "start": 17.54,
+    "end": 17.78,
+    "word": " gods",
+    "prob": 0.989
+   },
+   {
+    "start": 17.78,
+    "end": 18.2,
+    "word": " wouldn't",
+    "prob": 0.997
+   },
+   {
+    "start": 18.2,
+    "end": 18.42,
+    "word": " take",
+    "prob": 0.999
+   },
+   {
+    "start": 18.42,
+    "end": 18.58,
+    "word": " him",
+    "prob": 0.999
+   },
+   {
+    "start": 18.58,
+    "end": 18.86,
+    "word": " back.",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 19.38,
+  "end": 24.36,
+  "text": "The sage wouldn't let him fall, so he is still up there, upside down, forever.",
+  "words": [
+   {
+    "start": 19.38,
+    "end": 19.54,
+    "word": " The",
+    "prob": 0.998
+   },
+   {
+    "start": 19.54,
+    "end": 19.98,
+    "word": " sage",
+    "prob": 0.987
+   },
+   {
+    "start": 19.98,
+    "end": 20.4,
+    "word": " wouldn't",
+    "prob": 0.999
+   },
+   {
+    "start": 20.4,
+    "end": 20.56,
+    "word": " let",
+    "prob": 0.999
+   },
+   {
+    "start": 20.56,
+    "end": 20.78,
+    "word": " him",
+    "prob": 0.998
+   },
+   {
+    "start": 20.78,
+    "end": 21.1,
+    "word": " fall,",
+    "prob": 0.999
+   },
+   {
+    "start": 21.38,
+    "end": 21.58,
+    "word": " so",
+    "prob": 0.995
+   },
+   {
+    "start": 21.58,
+    "end": 21.78,
+    "word": " he",
+    "prob": 0.997
+   },
+   {
+    "start": 21.78,
+    "end": 21.88,
+    "word": " is",
+    "prob": 0.805
+   },
+   {
+    "start": 21.88,
+    "end": 22.14,
+    "word": " still",
+    "prob": 0.999
+   },
+   {
+    "start": 22.14,
+    "end": 22.3,
+    "word": " up",
+    "prob": 0.996
+   },
+   {
+    "start": 22.3,
+    "end": 22.66,
+    "word": " there,",
+    "prob": 0.999
+   },
+   {
+    "start": 22.9,
+    "end": 23.22,
+    "word": " upside",
+    "prob": 0.996
+   },
+   {
+    "start": 23.22,
+    "end": 23.68,
+    "word": " down,",
+    "prob": 0.951
+   },
+   {
+    "start": 24.0,
+    "end": 24.36,
+    "word": " forever.",
+    "prob": 0.994
+   }
+  ]
+ },
+ {
+  "start": 24.36,
+  "end": 26.9,
+  "text": "Send this to a friend who is always stuck in the middle.",
+  "words": [
+   {
+    "start": 24.36,
+    "end": 25.06,
+    "word": " Send",
+    "prob": 0.272
+   },
+   {
+    "start": 25.06,
+    "end": 25.24,
+    "word": " this",
+    "prob": 0.989
+   },
+   {
+    "start": 25.24,
+    "end": 25.42,
+    "word": " to",
+    "prob": 0.995
+   },
+   {
+    "start": 25.42,
+    "end": 25.56,
+    "word": " a",
+    "prob": 0.99
+   },
+   {
+    "start": 25.56,
+    "end": 25.74,
+    "word": " friend",
+    "prob": 0.998
+   },
+   {
+    "start": 25.74,
+    "end": 25.94,
+    "word": " who",
+    "prob": 0.964
+   },
+   {
+    "start": 25.94,
+    "end": 26.0,
+    "word": " is",
+    "prob": 0.134
+   },
+   {
+    "start": 26.0,
+    "end": 26.22,
+    "word": " always",
+    "prob": 0.983
+   },
+   {
+    "start": 26.22,
+    "end": 26.5,
+    "word": " stuck",
+    "prob": 0.996
+   },
+   {
+    "start": 26.5,
+    "end": 26.68,
+    "word": " in",
+    "prob": 0.997
+   },
+   {
+    "start": 26.68,
+    "end": 26.76,
+    "word": " the",
+    "prob": 0.997
+   },
+   {
+    "start": 26.76,
+    "end": 26.9,
+    "word": " middle.",
+    "prob": 0.998
+   }
+  ]
+ }
+]
