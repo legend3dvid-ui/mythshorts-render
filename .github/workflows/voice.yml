@@ -16,8 +16,11 @@ jobs:
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
       - run: pip install -q chatterbox-tts "setuptools<81" faster-whisper pyloudnorm
       - run: python -u voice/make_voice.py "videos/${{ inputs.project }}" B
-      - run: python -u voice/transcribe.py "videos/${{ inputs.project }}/voice/vo.wav"
+      - name: Find the word times (retries if the connection drops)
+        run: |
+          for i in 1 2 3 4 5; do python -u voice/transcribe.py "videos/${{ inputs.project }}/voice/vo.wav" && exit 0; echo "try $i failed"; sleep 30; done; exit 1
       - name: Save voice into the repo
+        if: always()
         run: |
           git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
           git add "videos/${{ inputs.project }}/voice"
