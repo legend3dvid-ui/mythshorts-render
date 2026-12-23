@@ -1,0 +1,35 @@
+# Channel style: our own cast (CS ids >= 40, rig.py)
+
+## Look
+- Flat three-tone colour (shadow, base, light). No shine, no soft gradients on characters.
+- Dark plum outline: heavy on the actor, thin on the background.
+- Big head, big white eyes, bendy brows, flat mitten hands, curled slippers. Elbows and knees are real joints: upper arm and thigh are solid, forearm and shin hinge, flail after a shock and settle (tumble.Hinges).
+- One costume colour per character plus gold. Trishanku: red + gold.
+- Each character carries one object that reads from any angle (his five-point crown).
+- Bright sky or themed world; never grey or blank.
+
+## Movement
+- Every bone is a spring in a spring on x, y, z; wrists, feet and chest also twist.
+- Every move winds up the opposite way first, snaps, wobbles, then HOLDS (at least 18 frames at 30 fps).
+- Limbs may stretch to 1.3x and get thinner as they do.
+- Move in depth: at least one reach toward or away from camera per action shot.
+
+## Payoff (every surprise)
+1. Freeze beat (nothing moves but the eyes).
+2. Close reaction on the face.
+3. Show the consequence; never cut away before it lands. 1.5 s minimum in total.
+
+## Camera
+- Three sizes only: wide (where), full body (action), face (reaction).
+- Slow orbit for depth; still during a reaction. Shake only on impacts.
+
+## Edit
+- One story per video. Page tear only at big turns.
+- Captions: 2-4 words, white; the twist line in yellow.
+
+## Loose bodies (tumble.py)
+- Anyone falling or thrown keeps angular momentum: curling spins faster, spreading slows.
+- Air streams limbs upward while falling; spin flings them out; they dangle once stopped.
+- Keep the spin mostly in the screen plane so the face keeps coming round.
+- Legs are heavy: about half of the arms' movement. Thighs hold their pose; knees are damped.
+- Arms act, they do not windmill: damped elbows, one clear gesture at a time.

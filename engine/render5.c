@@ -436,7 +436,7 @@ static hit sdDog(v3 p, const dogStyle *s, const dogRig *r, const float *q) {
 // q: 0 R-shoulder pitch 1 R-elbow 2 L-shoulder 3 L-elbow 4 leg swing 5 eyes 6 mouth 7 lean 8 held (0 none 1 sword 2 staff 3 hammer 4 vajra)
 //    9 held angle 10 head turn 11 brow 12 R-abduct 13 L-abduct 14 kneel 15 head tilt down
 typedef struct { v3 skin, beard, hair, cloth, cloth2, boot; int hat; float beardLen; int robe; float bulk; } charStyle;
-static charStyle CS[40];
+static charStyle CS[48];
 static void initChars(void) {
     // 0 Llywelyn prince
     CS[0] = (charStyle){V(0.86f, 0.6f, 0.45f), V(0.32f, 0.18f, 0.07f), V(0.34f, 0.19f, 0.08f), V(0.08f, 0.28f, 0.1f), V(0.6f, 0.06f, 0.05f), V(0.25f, 0.15f, 0.08f), 1, 0.16f, 0, 1.0f};
@@ -474,6 +474,8 @@ static void initChars(void) {
     CS[24] = (charStyle){V(0.85f, 0.62f, 0.5f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.55f, 0.08f, 0.1f), V(0.2f, 0.2f, 0.25f), V(0.2f, 0.12f, 0.08f), 0, 0.3f, 0, 1.1f}; // Gronw
     CS[25] = (charStyle){V(0.8f, 0.55f, 0.38f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.75f, 0.08f, 0.12f), V(1.0f, 0.75f, 0.1f), V(0.9f, 0.7f, 0.1f), 5, 0.06f, 1, 1.25f}; // Hiranyakashipu
     for (int i = 26; i < 40; i++) CS[i] = CS[0];
+    for (int i = 40; i < 48; i++) CS[i] = CS[0];
+    CS[40] = (charStyle){V(0.74f, 0.48f, 0.3f), V(0.06f, 0.04f, 0.04f), V(0.06f, 0.04f, 0.04f), V(0.85f, 0.08f, 0.12f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 5, 0.06f, 0, 1.15f}; // King Trishanku: red + gold, trousers so the kicking legs read
     CS[36] = (charStyle){V(0.88f, 0.65f, 0.5f), V(0.06f, 0.04f, 0.04f), V(0.06f, 0.04f, 0.04f), V(0.5f, 0.1f, 0.55f), V(1.0f, 0.75f, 0.1f), V(0.9f, 0.7f, 0.2f), 10, 0.0f, 1, 0.95f}; // Queen Jezebel
     CS[37] = (charStyle){V(0.98f, 0.82f, 0.7f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.98f, 0.96f, 0.92f), V(0.9f, 0.12f, 0.12f), V(0.9f, 0.7f, 0.2f), 9, 0.0f, 1, 0.92f}; // Amaterasu
     CS[38] = (charStyle){V(0.9f, 0.7f, 0.56f), V(0.08f, 0.08f, 0.12f), V(0.08f, 0.08f, 0.12f), V(0.15f, 0.2f, 0.45f), V(0.75f, 0.75f, 0.8f), V(0.15f, 0.15f, 0.2f), 7, 0.25f, 0, 1.15f}; // Susanoo
@@ -490,14 +492,94 @@ static void initChars(void) {
     CS[34] = (charStyle){V(0.66f, 0.46f, 0.3f), V(0.06f, 0.05f, 0.04f), V(0.06f, 0.05f, 0.04f), V(1.0f, 0.6f, 0.15f), V(0.98f, 0.96f, 0.9f), V(0.4f, 0.25f, 0.12f), 7, 0.0f, 1, 0.85f}; // young Ashtavakra
     CS[35] = (charStyle){V(0.86f, 0.62f, 0.48f), V(0.55f, 0.55f, 0.58f), V(0.5f, 0.5f, 0.53f), V(0.85f, 0.8f, 0.7f), V(0.6f, 0.15f, 0.12f), V(0.35f, 0.22f, 0.12f), 6, 0.4f, 1, 1.0f};  // listener / sleeping sage
 }
+// distance to a quadratic bezier (a, control b, c); *tt = position along it
+static float bezD(v3 p, v3 A, v3 B, v3 C, float *tt) {
+    v3 a = sub(B, A), b = add(sub(A, mul(B, 2)), C), c = mul(a, 2), d = sub(A, p);
+    float bb = dot(b, b); if (bb < 1e-5f) { v3 pa = sub(p, A), ba = sub(C, A); float h = clampf(dot(pa, ba) / fmaxf(dot(ba, ba), 1e-9f), 0, 1); *tt = h; return len(sub(pa, mul(ba, h))); }
+    float kk = 1.0f / bb, kx = kk * dot(a, b), ky = kk * (2 * dot(a, a) + dot(d, b)) / 3.0f, kz = kk * dot(d, a);
+    float P = ky - kx * kx, P3 = P * P * P, Q = kx * (2 * kx * kx - 3 * ky) + kz, hh = Q * Q + 4 * P3, best = 1e9f;
+    float ts[2]; int n = 1;
+    if (hh >= 0) { hh = sqrtf(hh); float x0 = (hh - Q) * 0.5f, x1 = (-hh - Q) * 0.5f; ts[0] = clampf(cbrtf(x0) + cbrtf(x1) - kx, 0, 1); }
+    else { float z = sqrtf(-P), v = acosf(clampf(Q / (P * z * 2.0f), -1, 1)) / 3.0f, m = cosf(v), nn = sinf(v) * 1.732050808f; ts[0] = clampf((m + m) * z - kx, 0, 1); ts[1] = clampf((-nn - m) * z - kx, 0, 1); n = 2; }
+    for (int i = 0; i < n; i++) { v3 e = add(d, mul(add(c, mul(b, ts[i])), ts[i])); float l = dot(e, e); if (l < best) { best = l; *tt = ts[i]; } }
+    return sqrtf(best);
+}
+static inline float tube(v3 p, v3 A, v3 B, v3 C, float r0, float rm, float r1) {
+    float t; float d = bezD(p, A, B, C, &t); float u = 1 - t; return d - (u * u * r0 + 2 * u * t * rm + t * t * r1);
+}
+// Fluid body (ids >= 40), driven by 3D joint points from rig.py (spring-in-spring on x, y, z) plus twist springs.
+// q0/q1 wrist twist R/L, q2/q3 foot twist R/L, q4 chest twist; q32.. elbow,hand R,L; q44.. knee,ankle R,L; q56 neck, q59 belly
+static inline v3 qv(const float *q, int i) { return V(q[i], q[i + 1], q[i + 2]); }
+static inline float hose(v3 a, v3 b, float rest) { return sqrtf(clampf(rest / fmaxf(len(sub(b, a)), 0.01f), 0.6f, 1.45f)); }   // stretched limbs get thinner
+static v3 fluidBody(v3 p, const float *q, const charStyle *c, hit *h) {
+    float bk = c->bulk, hy = 0.75f;
+    v3 A = V(0, hy, 0), N = qv(q, 56), B = qv(q, 59);
+    float bx = N.x / 0.34f, bz = N.z / 0.34f;
+    float torso = tube(p, A, B, N, 0.235f * bk, 0.36f * bk, 0.17f * bk);
+    v3 up = norm(sub(N, B)), sd0 = norm(V(up.y, -up.x, 0)), side = add(mul(sd0, cosf(q[4])), mul(cross(up, sd0), sinf(q[4])));
+    float cloth = torso;
+    for (int s = -1; s <= 1; s += 2) {                                  // baggy trousers, cuffed ankles, curled slippers
+        int i = s < 0 ? 44 : 50; float hw = -0.5f * q[4];
+        v3 H0 = V(0.115f * s * bk * cosf(hw), hy - 0.03f, -0.115f * s * bk * sinf(hw)), K = qv(q, i), F = qv(q, i + 3);
+        cloth = smin(cloth, fminf(sdRoundCone(p, H0, K, 0.14f * bk, 0.112f * bk), sdRoundCone(p, K, F, 0.108f * bk, 0.078f * bk)), 0.05f);   // two solid bones, a real knee
+        v3 dn = norm(sub(F, K)), f0 = V(sinf(s < 0 ? q[2] : q[3]), 0, cosf(s < 0 ? q[2] : q[3]));
+        v3 fw = sub(f0, mul(dn, dot(f0, dn))); fw = len(fw) < 0.05f ? V(0, 1, 0) : norm(fw);
+        U(h, sdSph(sub(p, F), 0.092f * bk), M_CLOTH2);
+        v3 an = add(F, mul(dn, 0.07f)), ball = add(add(F, mul(dn, 0.10f)), mul(fw, 0.17f)), tip = add(F, mul(fw, 0.28f));
+        float sh = smin(sdRoundCone(p, an, ball, 0.078f, 0.086f), sdRoundCone(p, ball, tip, 0.078f, 0.02f), 0.05f);
+        U(h, sh, M_BOOT);
+    }
+    float skin = sdCap(p, N, add(N, mul(up, 0.16f)), 0.085f);
+    for (int s = -1; s <= 1; s += 2) {
+        int i = s < 0 ? 32 : 38; float tw = s < 0 ? q[0] : q[1];
+        v3 S = add(add(N, mul(side, 0.20f * s * bk)), mul(up, -0.05f)), E = qv(q, i), D = qv(q, i + 3);
+        cloth = smin(cloth, sdRoundCone(p, S, E, 0.128f * bk, 0.092f * bk), 0.05f);        // upper arm: one solid sleeve
+        U(h, sdSph(sub(p, E), 0.098f * bk), M_CLOTH2);                                      // cuff marks the elbow
+        skin = fminf(skin, sdRoundCone(p, E, D, 0.082f, 0.06f));                            // forearm hinges from it
+        v3 hd = norm(sub(D, E)), ref = fabsf(hd.z) < 0.9f ? V(0, 0, 1) : V(0, 1, 0);
+        v3 u1 = norm(cross(hd, ref)), u2 = cross(hd, u1), th = add(mul(u1, cosf(tw) * s), mul(u2, sinf(tw))), nm = cross(hd, th);
+        v3 pc = add(D, mul(hd, 0.085f)), l = sub(p, pc);                  // flat mitten: the twist can be seen
+        float palm = sdEll(V(dot(l, hd), dot(l, th), dot(l, nm)), V(0.115f, 0.095f, 0.058f));
+        float thumb = sdCap(p, add(D, mul(th, 0.055f)), add(add(D, mul(th, 0.15f)), mul(hd, 0.07f)), 0.034f);
+        skin = smin(skin, smin(palm, thumb, 0.035f), 0.04f);
+        U(h, sdSph(sub(p, D), 0.07f), M_GOLD);
+    }
+    U(h, cloth, M_CLOTH); U(h, skin, M_SKIN);
+    { v3 w = add(A, mul(sub(B, A), 0.18f)); v3 wp = rotZ(sub(p, w), 0.25f * bx);
+      U(h, sdTorus(wp, 0.262f * bk, 0.045f), M_CLOTH2);
+      v3 kn = add(w, V(0.13f, 0, 0.25f * bk)); U(h, sdSph(sub(p, kn), 0.07f), M_CLOTH2);
+      for (int i = 0; i < 2; i++) { float l = 0.42f + 0.1f * i; v3 dr = norm(V(q[28] + 0.18f * (i ? 1 : -1), q[29], 0.35f));
+        v3 m = add(kn, V(dr.x * l * 0.3f + 0.05f * sinf(gtime * 11.0f + i * 2.0f), -0.05f * (1 - fabsf(dr.y)) + dr.y * l * 0.5f, 0.12f)), e = add(kn, mul(dr, l));
+        e.x += 0.05f * sinf(gtime * 11.0f + i * 2.0f - 1.3f); U(h, tube(p, kn, m, e, 0.045f, 0.045f, 0.075f), M_CLOTH2); } }
+    U(h, sdTorus(sub(p, add(N, V(0, 0, 0.02f))), 0.13f * bk, 0.035f), M_GOLD);
+    v3 hc = add(N, mul(up, 0.36f)); v3 hp = sub(p, hc);
+    hp = rotY(hp, -q[4] * 0.5f); hp = rotZ(hp, 0.55f * bx); hp = rotX(hp, -0.55f * bz);
+    return hp;
+}
+// five-point crown, readable as a crown from any side, even upside down; origin at the bottom of its band
+static void sdCrownFl(v3 cr, hit *h) {
+    float r = len2(cr.x, cr.z);
+    float band = len2(fmaxf(fabsf(r - 0.25f) - 0.02f, 0), fmaxf(fabsf(cr.y - 0.06f) - 0.06f, 0)) - 0.012f;
+    float d = band;
+    for (int i = 0; i < 5; i++) {
+        float a = 1.5708f + i * 1.25664f, t = i == 0 ? 0.33f : (i == 1 || i == 4 ? 0.27f : 0.22f);
+        v3 base = V(0.25f * cosf(a), 0.11f, 0.25f * sinf(a)), tip = V(0.31f * cosf(a), 0.11f + t, 0.31f * sinf(a));
+        d = fminf(d, sdRoundCone(cr, base, tip, 0.075f, 0.014f));
+        d = fminf(d, sdSph(sub(cr, tip), 0.04f));
+    }
+    U(h, d, M_GOLD);
+    U(h, sdSph(sub(cr, V(0, 0.07f, 0.28f)), 0.055f), M_GEM);
+}
 static hit sdCharacter(v3 p, const float *q, int id) {
     hit h = {1e9f, M_NONE};
+    int fl = id >= 40; float sq = 1.0f; v3 hpF = p;
+    if (fl) { float sy = 1.0f + q[22], sx = 1.0f / sqrtf(sy); sq = fminf(sy, sx); p = V(p.x / sx, (p.y - 0.95f) / sy + 0.95f, p.z / sx); hpF = fluidBody(p, q, &CS[id], &h); }
     const charStyle *c = &CS[id];
     float bk = c->bulk;
     float kneel = q[14];
     float hipY = 0.75f * (1 - 0.45f * kneel);
     // legs / robe
-    if (c->robe) {
+    if (fl) {} else if (c->robe) {
         float sk = sdRoundCone(p, V(0, hipY + 0.05f, 0), V(0, 0.08f, 0.0f), 0.27f * bk, 0.36f * bk);
         sk = fmaxf(sk, -p.y + 0.06f);
         U(&h, sk, M_CLOTH);
@@ -517,10 +599,10 @@ static hit sdCharacter(v3 p, const float *q, int id) {
     }
     v3 u = sub(p, V(0, hipY, 0)); u = rotX(u, -q[7]); u = add(u, V(0, hipY, 0));
     float tY = hipY;
-    U(&h, sdRoundCone(u, V(0, tY, 0), V(0, tY + 0.55f, 0), 0.27f * bk, 0.31f * bk), (id == 13 || id == 17 || id == 18 || id == 20) ? M_SKIN : M_CLOTH);
+    if (!fl) U(&h, sdRoundCone(u, V(0, tY, 0), V(0, tY + 0.55f, 0), 0.27f * bk, 0.31f * bk), (id == 13 || id == 17 || id == 18 || id == 20) ? M_SKIN : M_CLOTH);
     if (q[16] > 0.01f) U(&h, sdEll(sub(u, V(0, tY + 0.2f + 0.04f * q[16], 0.06f * bk + 0.16f * q[16])), V((0.26f + 0.08f * q[16]) * bk, 0.24f + 0.08f * q[16], (0.2f + 0.24f * q[16]) * bk)), M_CLOTH); // belly
     if (id == 20 || id == 21 || id == 25 || id == 33) U(&h, fmaxf(sdEll(sub(u, V(0, tY + 0.52f, 0.02f)), V(0.36f * bk, 0.12f, 0.3f * bk)), -(u.y - tY - 0.45f)), M_GOLD); // broad collar
-    U(&h, sdTorus(sub(u, V(0, tY + 0.05f, 0)), 0.27f * bk, 0.04f), M_CLOTH2);
+    if (!fl) U(&h, sdTorus(sub(u, V(0, tY + 0.05f, 0)), 0.27f * bk, 0.04f), M_CLOTH2);
     if (id == 3 || id == 7 || id == 13) { // sash across chest (angavastra)
         v3 a = rotZ(sub(u, V(0, tY + 0.3f, 0)), 0.6f);
         U(&h, fmaxf(sdTorus(rotX(a, 1.5708f), 0.3f * bk, 0.035f), -1.0f), M_CLOTH2);
@@ -541,7 +623,7 @@ static hit sdCharacter(v3 p, const float *q, int id) {
     if (id == 6 || id == 27) U(&h, sdBox(sub(u, V(0, tY + 0.05f, 0.29f)), V(0.2f, 0.32f, 0.015f), 0.01f), M_BOOT); // apron
     // head
     v3 hc = V(0, tY + 0.92f, 0);
-    v3 hp = sub(u, hc); hp = rotY(hp, -q[10]); hp = rotX(hp, -q[15]);
+    v3 hp = sub(u, hc); if (fl) hp = hpF; hp = rotY(hp, -q[10]); hp = rotX(hp, -q[15]);
     float hr = 0.34f;
     if (len(sub(hp, V(0, 0.1f, 0))) - 0.85f < h.d) {
         U(&h, sdSph(hp, hr), M_SKIN);
@@ -549,6 +631,14 @@ static hit sdCharacter(v3 p, const float *q, int id) {
         U(&h, sdSph(sub(hp, V(0, -0.03f, 0.33f)), 0.06f), M_SKIN);
         float op = clampf(q[5], 0.06f, 1.0f);
         for (int s = -1; s <= 1; s += 2) {
+            if (fl) { // big white eyes, moving pupils, thick bendy brows
+                v3 w = sub(hp, V(0.115f * s, 0.075f, 0.265f)); float ow = clampf(q[5], 0.05f, 1.4f);
+                if (ow > 0.25f) U(&h, sdEll(w, V(0.088f, 0.112f * ow, 0.07f)), PM(P_WHITE));
+                if (ow > 0.25f) { v3 pp = sub(w, V(0.03f * q[30] - 0.012f * s, 0.045f * q[31] * ow, 0.0f)); U(&h, fmaxf(len2(pp.x, pp.y) - 0.044f, fabsf(sdEll(w, V(0.088f, 0.112f * ow, 0.07f))) - 0.006f), M_EYE); }
+                else U(&h, sdCap(w, V(-0.075f, 0, 0.05f), V(0.075f, 0, 0.05f), 0.016f), M_HAIR);
+                float an = q[11] * 0.45f * s; v3 bb = sub(hp, V(0.12f * s, 0.215f + 0.05f * fmaxf(ow - 0.8f, 0), 0.265f)), dx = V(0.085f * cosf(an), -0.085f * sinf(an), -0.02f);
+                U(&h, tube(bb, mul(dx, -1), V(0, 0.05f, 0.03f), V(dx.x, dx.y, -0.02f), 0.018f, 0.032f, 0.018f), M_HAIR);
+                continue; }
             v3 e = sub(hp, V(0.12f * s, 0.07f, 0.29f));
             U(&h, sdEll(e, V(0.055f, 0.075f * op, 0.04f)), M_EYE);
             if (op > 0.4f) U(&h, sdSph(sub(e, V(0.018f, 0.025f, 0.035f)), 0.016f), M_WHITE);
@@ -608,6 +698,8 @@ static hit sdCharacter(v3 p, const float *q, int id) {
             U(&h, dc, M_GOLD);
         } else if (c->hat == 5 || c->hat == 8) { // Indian mukut crown
             U(&h, dhair, M_HAIR);
+            if (fl && q[19] > 0.5f) { U(&h, fmaxf(sdSph(sub(hp, V(0, 0.02f, -0.02f)), hr + 0.028f), -(hp.y - 0.12f)), M_HAIR); U(&h, tube(hp, V(0, 0.34f, 0), V(0.02f, 0.46f, 0), V(0.09f, 0.5f, 0.02f), 0.03f, 0.03f, 0.006f), M_HAIR); } else {
+            if (fl) sdCrownFl(sub(hp, V(0, 0.24f, -0.02f)), &h); else {
             v3 cr = sub(hp, V(0, 0.2f, -0.02f));
             float tall = c->hat == 8 ? 0.42f : 0.3f;
             float dc = sdRoundCone(cr, V(0, 0, 0), V(0, tall, 0), 0.3f, 0.1f);
@@ -616,7 +708,7 @@ static hit sdCharacter(v3 p, const float *q, int id) {
             float a = atan2f(cr.z, cr.x);
             dc -= 0.012f * fmaxf(0, sinf(a * 10.0f)) * sstep(0.0f, 0.1f, cr.y);
             U(&h, dc, M_GOLD);
-            U(&h, sdSph(sub(cr, V(0, 0.1f, 0.28f)), 0.04f), M_GEM);
+            U(&h, sdSph(sub(cr, V(0, 0.1f, 0.28f)), 0.04f), M_GEM); } }
             // earrings
             U(&h, sdTorus(rotZ(sub(V(fabsf(hp.x), hp.y, hp.z), V(0.36f, -0.12f, 0)), 1.5708f), 0.04f, 0.012f), M_GOLD);
         } else if (c->hat == 6) { // hood
@@ -646,6 +738,7 @@ static hit sdCharacter(v3 p, const float *q, int id) {
             U(&h, sdTorus(rotX(sub(hp, V(0, 0.09f, 0.02f)), 0.25f), hr + 0.005f, 0.012f), PM(P_DARK));
         } else U(&h, dhair, M_HAIR);
     }
+    if (fl) { h.d *= sqrtf(sq) * 0.95f; return h; }
     // arms
     for (int s = -1; s <= 1; s += 2) {
         float a = (s < 0) ? q[0] : q[2], bnd = (s < 0) ? q[1] : q[3];
@@ -1172,6 +1265,8 @@ static hit sdProp37(v3 p, float kind, const float *q) {
             v3 rr = rotX(sub(r, V(0, 0, 0.12f)), -t);
             U(&h, sdEll(sub(rr, V(0, 0.2f, 0)), V(0.09f, 0.22f, 0.04f)), PM(P_PINK)); }
         U(&h, sdCyl(sub(f, V(0, 0.05f, 0)), 0.05f, 0.09f), PM(P_YELLOW));
+    } else if (k == 18) { // a crown on its own
+        sdCrownFl(p, &h);
     } else if (k == 5) { // stone pillar that bursts open (q0)
         float burst = q[0];
         v3 c = p; float col = sdCyl(sub(c, V(0, 1.3f, 0)), 1.3f, 0.32f);
@@ -1251,7 +1346,7 @@ static hit sdPuff(v3 p, float seed) {
         float r = 0.3f + 0.25f * r2 * (1.0f - fabsf(c.x) * 0.5f);
         d = smin(d, sdSph(sub(p, c), r), 0.12f);
     }
-    d = fmaxf(d, -p.y + 0.02f);
+    d = fmaxf(d, -p.y + 0.02f) * 0.7f;
     U(&h, d, PM(P_CLOUD));
     return h;
 }
@@ -1259,11 +1354,11 @@ static hit sdPuff(v3 p, float seed) {
 // =====================================================================================
 //                                   SCENE / OBJECTS
 // =====================================================================================
-typedef struct { int type; v3 pos; float yaw, pitch, s; float prm; float q[20]; int nq; float bound; v3 bc; dogRig rig; } obj;
+typedef struct { int type; v3 pos; float yaw, pitch, s; float prm; float q[65]; int nq; float bound; v3 bc; dogRig rig; } obj;
 #define MAXOBJ 16
 static obj objs[MAXOBJ]; static int nobj;
 
-static inline v3 toLocal(const obj *o, v3 p) { v3 v = sub(p, o->pos); v = rotY(v, -o->yaw); v = rotX(v, -o->pitch); return mul(v, 1.0f / o->s); }
+static inline v3 toLocal(const obj *o, v3 p) { v3 v = sub(p, o->pos); v = rotY(v, -o->yaw); v = rotX(v, -o->pitch); if (o->type == 21) v = rotZ(v, -o->q[64]); return mul(v, 1.0f / o->s); }
 
 static hit objSDF(const obj *o, v3 lp) {
     switch (o->type) {
@@ -2139,10 +2234,18 @@ static v3 shadePoint0(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
     v3 sunC = LT.sunCol;
     float wrap = (m == M_FUR || m == M_SKIN || m == M_CLOTH || m == M_CLOTH2) ? 0.25f : 0.0f;
     float dif = clampf((ndl + wrap) / (1 + wrap), 0, 1);
+    int toon = which >= 0 && ((objs[which].type == 21 && objs[which].prm >= 40) || (objs[which].type == 37 && (int)(objs[which].prm + 0.5f) == 18));
     float sh = 1.0f;
 #ifndef NOSHADOW
     if (dif > 0.001f && len(sunC) > 0.05f) sh = softShadow(add(p, mul(n, (m == M_FUR || m == M_BEARD || m == M_HAIR || m == M_HAY || m == M_PLANT) ? 0.04f : 0.01f)), LT.sunDir, 12.0f, 6.0f);
 #endif
+    if (toon && m != M_GEM) {   // three flat tones: shadow, base, light. No specular, one bright rim
+        float lit = sstep(0.16f, 0.21f, dif * (0.35f + 0.65f * sh)), hi = sstep(0.74f, 0.78f, dif * sh);
+        v3 base = mul(alb, 0.60f + 0.30f * lit + 0.16f * hi);
+        v3 c = vmul(base, V(0.93f + 0.14f * lit, 0.90f + 0.12f * lit, 1.04f - 0.04f * lit));
+        c = add(c, mul(V(0.9f, 0.85f, 0.7f), sstep(0.62f, 0.70f, 1 - ndv) * 0.22f));
+        *glow = V(0, 0, 0); return c;
+    }
     v3 hvec = norm(sub(LT.sunDir, rd));
     float spec = powf(fmaxf(dot(n, hvec), 0), 2.0f / (rough * rough * rough + 0.002f)) * (1.0f - rough * 0.6f);
     col = add(col, mul(vmul(sunC, mul(alb, (1 - metal))), dif * sh));
@@ -2332,7 +2435,8 @@ int main(void) {
             for (int k = 0; k < 20; k++) o->q[k] = 0;
             o->q[10] = 1; // dog eyes open default
             if (o->type == 21 || o->type == 27) o->q[5] = 1;
-            for (int k = 0; k < o->nq && k < 20; k++) { sscanf(s, "%f%n", &o->q[k], &off); s += off; }
+            memset(o->q, 0, sizeof o->q);
+            for (int k = 0; k < o->nq && k < 65; k++) { sscanf(s, "%f%n", &o->q[k], &off); s += off; }
             o->bc = V(0, 0, 0);
             switch (o->type) {
                 case 20: { const dogStyle *ds = &DS[(int)o->prm]; buildDogRig(ds, o->q, &o->rig);
