@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.11" }
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - run: bash engine/get_ffmpeg.sh
       - run: pip install -q chatterbox-tts "setuptools<81" faster-whisper pyloudnorm
       - run: python -u voice/make_voice.py "videos/${{ inputs.project }}" B
       - name: Find the word times (retries if the connection drops)

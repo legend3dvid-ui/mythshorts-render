@@ -24,7 +24,7 @@ jobs:
     strategy: { fail-fast: false, max-parallel: 20, matrix: { shot: "${{ fromJson(needs.plan.outputs.shots) }}" } }
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q numpy opencv-python-headless pillow
+      - run: bash engine/get_ffmpeg.sh && pip install -q numpy opencv-python-headless pillow
       - run: gcc -O3 -march=native -ffast-math -fopenmp engine/render5.c -o engine/render5 -lm
       - run: python3 -u engine/make5.py shots ${{ matrix.shot }} ${{ matrix.shot }} --fps ${{ inputs.fps }} --proj "videos/${{ inputs.project }}"
       - uses: actions/upload-artifact@v4
@@ -34,7 +34,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && pip install -q numpy opencv-python-headless pillow
+      - run: bash engine/get_ffmpeg.sh && pip install -q numpy opencv-python-headless pillow
       - run: gcc -O3 -march=native -ffast-math -fopenmp engine/render5.c -o engine/render5 -lm
       - uses: actions/download-artifact@v4
         with: { path: "videos/${{ inputs.project }}/renders", merge-multiple: true }
