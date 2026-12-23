@@ -44,7 +44,13 @@ def load_words():
 FIX.update({k.lower(): v for k, v in getattr(story, 'FIX', {}).items()})
 WORDS = load_words()
 GROUPS = []
-for i in range(0, len(WORDS), 3):
+if getattr(story, 'CAST_LOOK', False):            # up to 3 words, never across the end of a sentence or a pause
+    g = []
+    for i, w in enumerate(WORDS):
+        g.append(w); last = i + 1 == len(WORDS)
+        if len(g) == 3 or last or w[2].rstrip()[-1] in '.?!,' or WORDS[i + 1][0] - w[1] > .3 or WORDS[i + 1][2].strip().lower() in ('and', 'so', 'while'): GROUPS.append((g[0][0], g[-1][1], g)); g = []
+else:
+  for i in range(0, len(WORDS), 3):
     g = WORDS[i:i + 3]
     GROUPS.append((g[0][0], g[-1][1], g))
 
@@ -62,22 +68,25 @@ def font(name, size):
 
 def draw_caption(d, T):
     cur = None
+    if any(b0 <= T < b1 for b0, b1 in getattr(story, 'NO_CAPTION', ())): return
     for gi, (a, b, g) in enumerate(GROUPS):
         nxt = GROUPS[gi + 1][0] if gi + 1 < len(GROUPS) else b + 0.4
         if a - 0.05 <= T < max(b + 0.25, min(nxt, b + 0.6)): cur = g
     if not cur: return
     words = [w[2].upper().strip(',.') for w in cur]
-    size = int(W * 0.068)
+    size = int(W * (0.082 if getattr(story, 'CAST_LOOK', False) else 0.068))
     while True:
         f = font('Montserrat[wght].ttf', size)
         sp = d.textlength(' ', font=f)
         widths = [d.textlength(w, font=f) for w in words]
         if sum(widths) + sp * (len(words) - 1) <= W * 0.9 or size < W * 0.04: break
         size = int(size * 0.92)
-    x = (W - (sum(widths) + sp * (len(words) - 1))) / 2; y = H * 0.70
+    x = (W - (sum(widths) + sp * (len(words) - 1))) / 2; y = H * getattr(story, 'CAPTION_Y', 0.70)
     for (a, b, _), w, wd in zip(cur, words, widths):
         active = a - 0.03 <= T < b + 0.08
         col = (255, 214, 40) if active else (255, 255, 255)
+        Y = getattr(story, 'YELLOW', None)
+        if Y is not None: col = (255, 214, 40) if w.lower().strip('.,!?') in Y else (255, 255, 255)
         yy = y - (H * 0.006 if active else 0)
         d.text((x, yy), w, font=f, fill=col, stroke_width=max(3, int(W * 0.008)), stroke_fill=(0, 0, 0), anchor='lm')
         x += wd + sp
@@ -195,6 +204,13 @@ def overlays(img, d, T, sh, u):
             core = np.zeros_like(out)
             cv2.circle(core, (int(c[0]), int(c[1])), int(W * 0.05 * amt), (120, 220, 255), -1)
             out = cv2.add(out, cv2.GaussianBlur(core, (0, 0), W / 25))
+    if d.get('lines'):                              # speed lines at the sides, redrawn 30 times a second
+        rng = np.random.default_rng(int(T * 30) + 5); ov = out.copy()
+        for _ in range(14):
+            x = int(rng.integers(0, W))
+            if W * .25 < x < W * .75: continue
+            y = int(rng.integers(-H // 5, H)); cv2.line(ov, (x, y), (x, y + int(rng.integers(H // 6, H * 3 // 7))), (255, 255, 255), max(1, int(rng.integers(1, 5) * W / 720)), cv2.LINE_AA)
+        out = cv2.addWeighted(ov, .55, out, .45, 0)
     # fade to black
     if d.get('fade', 0) > 0:
         out = cv2.convertScaleAbs(out, alpha=1 - d['fade'])
@@ -225,6 +241,10 @@ def overlays(img, d, T, sh, u):
         if t0 <= T <= t1:
             k = eo((T - t0) / 0.2)
             draw_center(dr, txt, H * y, W * 0.11 * (0.75 + 0.25 * k), fill=(255, 255, 255))
+    for (txt, t0, t1, y) in d.get('big', []):
+        if t0 <= T <= t1:
+            a = T - t0; k = 1 + .55 * math.exp(-a * 16) * math.cos(a * 40)
+            draw_center(dr, txt, H * y + W * .012 * math.sin(a * 70) * math.exp(-a * 5), W * 0.3 * k, fill=(255, 214, 40))
     for (txt, pt, t0, t1) in d.get('labels', []):
         if t0 <= T <= t1:
             p = project(pt, cam, tgt, fov, W, H)
@@ -279,8 +299,23 @@ def ink_outline(img, depth):
     ink = (img.astype(np.float32) * 0.18)            # tinted by the darkest version of the colour underneath
     return (img.astype(np.float32) * (1 - a * 0.92) + ink * a * 0.92).astype(np.uint8)
 
-def grade(rgb, gl, depth=None):
+def cast_look(rgb, gl, depth, near):
+    """look of references/falling-king: deep colour, heavy plum line on the actors (closer than `near` metres), thin line behind"""
+    img = cv2.addWeighted(rgb, 1, cv2.GaussianBlur(gl, (0, 0), W / 45), .5, 0).astype(np.float32) / 255
+    img = cv2.pow(img, 1.5); g = img.mean(2, keepdims=True); img = np.clip(g + (img - g) * 1.5, 0, 1)
+    r = W / 720.0
+    d = cv2.GaussianBlur(depth.astype(np.float32), (0, 0), .8 * r)
+    e = cv2.magnitude(cv2.Sobel(d, cv2.CV_32F, 1, 0), cv2.Sobel(d, cv2.CV_32F, 0, 1)) * r
+    nv = math.log(1 + near) / math.log(61) * 255
+    ed = (e > 16).astype(np.uint8); k = max(2, int(round(3.0 * r)))
+    a = cv2.dilate((ed & (d < nv)).astype(np.uint8), cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))).astype(np.float32) * .95
+    b = (ed & (d < nv + 45)).astype(np.float32) * .5
+    m = cv2.GaussianBlur(np.maximum(a, b), (0, 0), .7 * r)[..., None]
+    return ((img * (1 - m) + m * np.array([.16, .05, .09], np.float32)) * 255).astype(np.uint8)
+
+def grade(rgb, gl, depth=None, near=7.0):
     global LUT
+    if getattr(story, 'CAST_LOOK', False) and depth is not None: return cast_look(rgb, gl, depth, near)
     if LUT is None:
         x = np.arange(256) / 255.0
         y = x * x * (3 - 2 * x) * 0.35 + x * 0.65
@@ -338,7 +373,7 @@ def composite_specs(specs):
     imgs = []
     def cb(i, rgb, gl, dep=None):
         T, si, sh, u, d, _ = specs[i]
-        imgs.append(overlays(grade(rgb, gl, dep), d, T, sh, u))
+        imgs.append(overlays(grade(rgb, gl, dep, d.get('near', 7.0)), d, T, sh, u))
     run_renderer([s[5] for s in specs], cb)
     return imgs
 
@@ -356,7 +391,7 @@ def render_shot(si):
     t0 = time.time()
     def cb(i, rgb, gl, dep=None):
         T, s_i, sh, u, d, _ = specs[i]
-        ff.stdin.write(overlays(grade(rgb, gl, dep), d, T, sh, u).tobytes())
+        ff.stdin.write(overlays(grade(rgb, gl, dep, d.get('near', 7.0)), d, T, sh, u).tobytes())
         if i % 30 == 0: print(f'   shot {si:02d}  frame {i + 1}/{len(specs)}  ({time.time() - t0:.0f}s)', flush=True)
     run_renderer([s[5] for s in specs], cb)
     ff.stdin.close(); ff.wait()
@@ -383,7 +418,7 @@ def thumbnail():
     specs = specs_for([getattr(story, 'THUMB', (0, 0, 1.4))[2]])
     T, si, sh, u, d, line = specs[0]
     imgs = []
-    run_renderer([line], lambda i, rgb, gl, dep=None: imgs.append(grade(rgb, gl, dep)))
+    run_renderer([line], lambda i, rgb, gl, dep=None: imgs.append(grade(rgb, gl, dep, d.get('near', 7.0))))
     im = Image.fromarray(imgs[0][:, :, ::-1]); dr = ImageDraw.Draw(im)
     (l1, l2), l3, _ = getattr(story, 'THUMB', (('BIGGEST EATERS', 'IN MYTHOLOGY'), '#1 ATE THE UNIVERSE', 1.4))
     draw_center(dr, l1, H * 0.1, W * 0.12, fill=(255, 255, 255))

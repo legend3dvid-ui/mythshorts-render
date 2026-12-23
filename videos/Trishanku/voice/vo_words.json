@@ -96,50 +96,50 @@
   "text": "He wanted to enter heaven while still alive.",
   "words": [
    {
-    "start": 3.92,
-    "end": 4.0,
+    "start": 4.37,
+    "end": 4.45,
     "word": " He",
     "prob": 0.995
    },
    {
-    "start": 4.0,
-    "end": 4.26,
+    "start": 4.45,
+    "end": 4.71,
     "word": " wanted",
     "prob": 0.994
    },
    {
-    "start": 4.26,
-    "end": 4.46,
+    "start": 4.71,
+    "end": 4.91,
     "word": " to",
     "prob": 0.998
    },
    {
-    "start": 4.46,
-    "end": 4.72,
+    "start": 4.91,
+    "end": 5.17,
     "word": " enter",
     "prob": 0.999
    },
    {
-    "start": 4.72,
-    "end": 5.08,
+    "start": 5.17,
+    "end": 5.53,
     "word": " heaven",
     "prob": 0.964
    },
    {
-    "start": 5.08,
-    "end": 5.58,
+    "start": 5.53,
+    "end": 6.03,
     "word": " while",
     "prob": 0.952
    },
    {
-    "start": 5.58,
-    "end": 5.86,
+    "start": 6.03,
+    "end": 6.31,
     "word": " still",
     "prob": 0.997
    },
    {
-    "start": 5.86,
-    "end": 6.26,
+    "start": 6.31,
+    "end": 6.71,
     "word": " alive.",
     "prob": 1.0
    }
@@ -151,80 +151,80 @@
   "text": "His guru said no, so an angry sage launched him up there himself.",
   "words": [
    {
-    "start": 6.74,
-    "end": 6.9,
+    "start": 7.19,
+    "end": 7.35,
     "word": " His",
     "prob": 0.995
    },
    {
-    "start": 6.9,
-    "end": 7.12,
+    "start": 7.35,
+    "end": 7.57,
     "word": " guru",
     "prob": 0.666
    },
    {
-    "start": 7.12,
-    "end": 7.44,
+    "start": 7.57,
+    "end": 7.89,
     "word": " said",
     "prob": 0.998
    },
    {
-    "start": 7.44,
-    "end": 7.78,
+    "start": 7.89,
+    "end": 8.23,
     "word": " no,",
     "prob": 0.828
    },
    {
-    "start": 8.0,
-    "end": 8.24,
+    "start": 8.45,
+    "end": 8.69,
     "word": " so",
     "prob": 0.989
    },
    {
-    "start": 8.24,
-    "end": 8.36,
+    "start": 8.69,
+    "end": 8.81,
     "word": " an",
     "prob": 0.994
    },
    {
-    "start": 8.36,
-    "end": 8.72,
+    "start": 8.81,
+    "end": 9.17,
     "word": " angry",
     "prob": 0.999
    },
    {
-    "start": 8.72,
-    "end": 9.04,
+    "start": 9.17,
+    "end": 9.49,
     "word": " sage",
     "prob": 0.927
    },
    {
-    "start": 9.04,
-    "end": 9.5,
+    "start": 9.49,
+    "end": 9.95,
     "word": " launched",
     "prob": 0.996
    },
    {
-    "start": 9.5,
-    "end": 9.7,
+    "start": 9.95,
+    "end": 10.15,
     "word": " him",
     "prob": 0.997
    },
    {
-    "start": 9.7,
-    "end": 9.84,
+    "start": 10.15,
+    "end": 10.29,
     "word": " up",
     "prob": 0.998
    },
    {
-    "start": 9.84,
-    "end": 10.02,
+    "start": 10.29,
+    "end": 10.47,
     "word": " there",
     "prob": 0.998
    },
    {
-    "start": 10.02,
-    "end": 10.42,
+    "start": 10.47,
+    "end": 10.87,
     "word": " himself.",
     "prob": 0.994
    }
@@ -236,68 +236,68 @@
   "text": "The gods took one look at him and threw him out.",
   "words": [
    {
-    "start": 10.8,
-    "end": 10.9,
+    "start": 11.25,
+    "end": 11.35,
     "word": " The",
     "prob": 0.995
    },
    {
-    "start": 10.9,
-    "end": 11.12,
+    "start": 11.35,
+    "end": 11.57,
     "word": " gods",
     "prob": 0.959
    },
    {
-    "start": 11.12,
-    "end": 11.42,
+    "start": 11.57,
+    "end": 11.87,
     "word": " took",
     "prob": 0.998
    },
    {
-    "start": 11.42,
-    "end": 11.68,
+    "start": 11.87,
+    "end": 12.13,
     "word": " one",
     "prob": 0.998
    },
    {
-    "start": 11.68,
-    "end": 11.9,
+    "start": 12.13,
+    "end": 12.35,
     "word": " look",
     "prob": 0.998
    },
    {
-    "start": 11.9,
-    "end": 12.02,
+    "start": 12.35,
+    "end": 12.47,
     "word": " at",
     "prob": 0.999
    },
    {
-    "start": 12.02,
-    "end": 12.22,
+    "start": 12.47,
+    "end": 12.67,
     "word": " him",
     "prob": 0.997
    },
    {
-    "start": 12.22,
-    "end": 12.54,
+    "start": 12.67,
+    "end": 12.99,
     "word": " and",
     "prob": 0.985
    },
    {
-    "start": 12.54,
-    "end": 12.8,
+    "start": 12.99,
+    "end": 13.25,
     "word": " threw",
     "prob": 0.985
    },
    {
-    "start": 12.8,
-    "end": 12.94,
+    "start": 13.25,
+    "end": 13.39,
     "word": " him",
     "prob": 0.999
    },
    {
-    "start": 12.94,
-    "end": 13.24,
+    "start": 13.39,
+    "end": 13.69,
     "word": " out.",
     "prob": 0.999
    }
@@ -309,26 +309,26 @@
   "text": "He screamed for help.",
   "words": [
    {
-    "start": 13.56,
-    "end": 13.66,
+    "start": 14.66,
+    "end": 14.76,
     "word": " He",
     "prob": 0.997
    },
    {
-    "start": 13.66,
-    "end": 14.0,
+    "start": 14.76,
+    "end": 15.1,
     "word": " screamed",
     "prob": 0.993
    },
    {
-    "start": 14.0,
-    "end": 14.32,
+    "start": 15.1,
+    "end": 15.42,
     "word": " for",
     "prob": 0.999
    },
    {
-    "start": 14.32,
-    "end": 14.56,
+    "start": 15.42,
+    "end": 15.66,
     "word": " help.",
     "prob": 0.999
    }
@@ -340,38 +340,38 @@
   "text": "The sage yelled one word, stay!",
   "words": [
    {
-    "start": 15.02,
-    "end": 15.14,
+    "start": 16.12,
+    "end": 16.24,
     "word": " The",
     "prob": 0.996
    },
    {
-    "start": 15.14,
-    "end": 15.4,
+    "start": 16.24,
+    "end": 16.5,
     "word": " sage",
     "prob": 0.985
    },
    {
-    "start": 15.4,
-    "end": 15.66,
+    "start": 16.5,
+    "end": 16.76,
     "word": " yelled",
     "prob": 0.996
    },
    {
-    "start": 15.66,
-    "end": 15.92,
+    "start": 16.76,
+    "end": 17.02,
     "word": " one",
     "prob": 0.991
    },
    {
-    "start": 15.92,
-    "end": 16.26,
+    "start": 17.02,
+    "end": 17.36,
     "word": " word,",
     "prob": 0.998
    },
    {
-    "start": 16.78,
-    "end": 16.78,
+    "start": 17.55,
+    "end": 18.155,
     "word": " stay!",
     "prob": 0.153
    }
@@ -383,38 +383,38 @@
   "text": "The gods wouldn't take him back.",
   "words": [
    {
-    "start": 17.34,
-    "end": 17.54,
+    "start": 19.89,
+    "end": 20.09,
     "word": " The",
     "prob": 0.988
    },
    {
-    "start": 17.54,
-    "end": 17.78,
+    "start": 20.09,
+    "end": 20.33,
     "word": " gods",
     "prob": 0.989
    },
    {
-    "start": 17.78,
-    "end": 18.2,
+    "start": 20.33,
+    "end": 20.75,
     "word": " wouldn't",
     "prob": 0.997
    },
    {
-    "start": 18.2,
-    "end": 18.42,
+    "start": 20.75,
+    "end": 20.97,
     "word": " take",
     "prob": 0.999
    },
    {
-    "start": 18.42,
-    "end": 18.58,
+    "start": 20.97,
+    "end": 21.13,
     "word": " him",
     "prob": 0.999
    },
    {
-    "start": 18.58,
-    "end": 18.86,
+    "start": 21.13,
+    "end": 21.41,
     "word": " back.",
     "prob": 1.0
    }
@@ -426,92 +426,92 @@
   "text": "The sage wouldn't let him fall, so he is still up there, upside down, forever.",
   "words": [
    {
-    "start": 19.38,
-    "end": 19.54,
+    "start": 21.93,
+    "end": 22.09,
     "word": " The",
     "prob": 0.998
    },
    {
-    "start": 19.54,
-    "end": 19.98,
+    "start": 22.09,
+    "end": 22.53,
     "word": " sage",
     "prob": 0.987
    },
    {
-    "start": 19.98,
-    "end": 20.4,
+    "start": 22.53,
+    "end": 22.95,
     "word": " wouldn't",
     "prob": 0.999
    },
    {
-    "start": 20.4,
-    "end": 20.56,
+    "start": 22.95,
+    "end": 23.11,
     "word": " let",
     "prob": 0.999
    },
    {
-    "start": 20.56,
-    "end": 20.78,
+    "start": 23.11,
+    "end": 23.33,
     "word": " him",
     "prob": 0.998
    },
    {
-    "start": 20.78,
-    "end": 21.1,
-    "word": " fall,",
+    "start": 23.33,
+    "end": 23.65,
+    "word": " fall.",
     "prob": 0.999
    },
    {
-    "start": 21.38,
-    "end": 21.58,
+    "start": 24.28,
+    "end": 24.48,
     "word": " so",
     "prob": 0.995
    },
    {
-    "start": 21.58,
-    "end": 21.78,
+    "start": 24.48,
+    "end": 24.68,
     "word": " he",
     "prob": 0.997
    },
    {
-    "start": 21.78,
-    "end": 21.88,
+    "start": 24.68,
+    "end": 24.78,
     "word": " is",
     "prob": 0.805
    },
    {
-    "start": 21.88,
-    "end": 22.14,
+    "start": 24.78,
+    "end": 25.04,
     "word": " still",
     "prob": 0.999
    },
    {
-    "start": 22.14,
-    "end": 22.3,
+    "start": 25.04,
+    "end": 25.2,
     "word": " up",
     "prob": 0.996
    },
    {
-    "start": 22.3,
-    "end": 22.66,
+    "start": 25.2,
+    "end": 25.56,
     "word": " there,",
     "prob": 0.999
    },
    {
-    "start": 22.9,
-    "end": 23.22,
+    "start": 25.8,
+    "end": 26.12,
     "word": " upside",
     "prob": 0.996
    },
    {
-    "start": 23.22,
-    "end": 23.68,
+    "start": 26.12,
+    "end": 26.58,
     "word": " down,",
     "prob": 0.951
    },
    {
-    "start": 24.0,
-    "end": 24.36,
+    "start": 26.9,
+    "end": 27.26,
     "word": " forever.",
     "prob": 0.994
    }
@@ -523,74 +523,74 @@
   "text": "Send this to a friend who is always stuck in the middle.",
   "words": [
    {
-    "start": 24.36,
-    "end": 25.06,
+    "start": 28.187,
+    "end": 28.407,
     "word": " Send",
     "prob": 0.272
    },
    {
-    "start": 25.06,
-    "end": 25.24,
+    "start": 28.41,
+    "end": 28.59,
     "word": " this",
     "prob": 0.989
    },
    {
-    "start": 25.24,
-    "end": 25.42,
+    "start": 28.59,
+    "end": 28.77,
     "word": " to",
     "prob": 0.995
    },
    {
-    "start": 25.42,
-    "end": 25.56,
+    "start": 28.77,
+    "end": 28.91,
     "word": " a",
     "prob": 0.99
    },
    {
-    "start": 25.56,
-    "end": 25.74,
+    "start": 28.91,
+    "end": 29.09,
     "word": " friend",
     "prob": 0.998
    },
    {
-    "start": 25.74,
-    "end": 25.94,
+    "start": 29.09,
+    "end": 29.29,
     "word": " who",
     "prob": 0.964
    },
    {
-    "start": 25.94,
-    "end": 26.0,
+    "start": 29.29,
+    "end": 29.35,
     "word": " is",
     "prob": 0.134
    },
    {
-    "start": 26.0,
-    "end": 26.22,
+    "start": 29.35,
+    "end": 29.57,
     "word": " always",
     "prob": 0.983
    },
    {
-    "start": 26.22,
-    "end": 26.5,
+    "start": 29.57,
+    "end": 29.85,
     "word": " stuck",
     "prob": 0.996
    },
    {
-    "start": 26.5,
-    "end": 26.68,
+    "start": 29.85,
+    "end": 30.03,
     "word": " in",
     "prob": 0.997
    },
    {
-    "start": 26.68,
-    "end": 26.76,
+    "start": 30.03,
+    "end": 30.11,
     "word": " the",
     "prob": 0.997
    },
    {
-    "start": 26.76,
-    "end": 26.9,
+    "start": 30.11,
+    "end": 30.25,
     "word": " middle.",
     "prob": 0.998
    }

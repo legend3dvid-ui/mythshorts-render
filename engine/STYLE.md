@@ -33,3 +33,7 @@
 - Keep the spin mostly in the screen plane so the face keeps coming round.
 - Legs are heavy: about half of the arms' movement. Thighs hold their pose; knees are damped.
 - Arms act, they do not windmill: damped elbows, one clear gesture at a time.
+
+## Making a video with the cast (see videos/Trishanku)
+- `act.py`: Cast (standing, posed) and Fall (tumbling, can be stopped). `CAST_LOOK = True` in the story turns on the look and caption style.
+- `retime.py` adds silence after big moments so the payoff lands. Music stops when the action stops.

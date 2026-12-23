@@ -476,6 +476,11 @@ static void initChars(void) {
     for (int i = 26; i < 40; i++) CS[i] = CS[0];
     for (int i = 40; i < 48; i++) CS[i] = CS[0];
     CS[40] = (charStyle){V(0.74f, 0.48f, 0.3f), V(0.06f, 0.04f, 0.04f), V(0.06f, 0.04f, 0.04f), V(0.85f, 0.08f, 0.12f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 5, 0.06f, 0, 1.15f}; // King Trishanku: red + gold, trousers so the kicking legs read
+    CS[41] = (charStyle){V(0.62f, 0.38f, 0.22f), V(0.42f, 0.42f, 0.48f), V(0.36f, 0.36f, 0.42f), V(1.0f, 0.42f, 0.04f), V(0.55f, 0.16f, 0.05f), V(0.5f, 0.28f, 0.12f), 14, 0.42f, 0, 1.0f};  // the angry sage (Vishvamitra): saffron, grey beard, topknot
+    CS[42] = (charStyle){V(0.8f, 0.55f, 0.38f), V(0.96f, 0.96f, 0.96f), V(0.96f, 0.96f, 0.96f), V(0.93f, 0.92f, 0.86f), V(0.55f, 0.2f, 0.6f), V(0.5f, 0.28f, 0.12f), 15, 0.5f, 0, 1.0f};    // the calm guru (Vasishtha): white, bald, long white beard
+    CS[43] = (charStyle){V(0.85f, 0.58f, 0.38f), V(0.06f, 0.04f, 0.05f), V(0.06f, 0.04f, 0.05f), V(0.08f, 0.2f, 0.85f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 8, 0.0f, 0, 1.2f};       // Indra: royal blue
+    CS[44] = (charStyle){V(0.9f, 0.34f, 0.2f), V(0.5f, 0.08f, 0.03f), V(0.5f, 0.08f, 0.03f), V(0.45f, 0.08f, 0.6f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 8, 0.2f, 0, 1.1f};          // Agni: red skin, purple
+    CS[45] = (charStyle){V(0.3f, 0.62f, 0.75f), V(0.05f, 0.15f, 0.25f), V(0.05f, 0.15f, 0.25f), V(0.05f, 0.55f, 0.32f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 8, 0.0f, 0, 1.1f};     // Varuna: sea skin, green
     CS[36] = (charStyle){V(0.88f, 0.65f, 0.5f), V(0.06f, 0.04f, 0.04f), V(0.06f, 0.04f, 0.04f), V(0.5f, 0.1f, 0.55f), V(1.0f, 0.75f, 0.1f), V(0.9f, 0.7f, 0.2f), 10, 0.0f, 1, 0.95f}; // Queen Jezebel
     CS[37] = (charStyle){V(0.98f, 0.82f, 0.7f), V(0.05f, 0.04f, 0.04f), V(0.05f, 0.04f, 0.04f), V(0.98f, 0.96f, 0.92f), V(0.9f, 0.12f, 0.12f), V(0.9f, 0.7f, 0.2f), 9, 0.0f, 1, 0.92f}; // Amaterasu
     CS[38] = (charStyle){V(0.9f, 0.7f, 0.56f), V(0.08f, 0.08f, 0.12f), V(0.08f, 0.08f, 0.12f), V(0.15f, 0.2f, 0.45f), V(0.75f, 0.75f, 0.8f), V(0.15f, 0.15f, 0.2f), 7, 0.25f, 0, 1.15f}; // Susanoo
@@ -699,7 +704,7 @@ static hit sdCharacter(v3 p, const float *q, int id) {
         } else if (c->hat == 5 || c->hat == 8) { // Indian mukut crown
             U(&h, dhair, M_HAIR);
             if (fl && q[19] > 0.5f) { U(&h, fmaxf(sdSph(sub(hp, V(0, 0.02f, -0.02f)), hr + 0.028f), -(hp.y - 0.12f)), M_HAIR); U(&h, tube(hp, V(0, 0.34f, 0), V(0.02f, 0.46f, 0), V(0.09f, 0.5f, 0.02f), 0.03f, 0.03f, 0.006f), M_HAIR); } else {
-            if (fl) sdCrownFl(sub(hp, V(0, 0.24f, -0.02f)), &h); else {
+            if (fl && c->hat == 5) sdCrownFl(sub(hp, V(0, 0.24f, -0.02f)), &h); else {
             v3 cr = sub(hp, V(0, 0.2f, -0.02f));
             float tall = c->hat == 8 ? 0.42f : 0.3f;
             float dc = sdRoundCone(cr, V(0, 0, 0), V(0, tall, 0), 0.3f, 0.1f);
@@ -711,6 +716,12 @@ static hit sdCharacter(v3 p, const float *q, int id) {
             U(&h, sdSph(sub(cr, V(0, 0.1f, 0.28f)), 0.04f), M_GEM); } }
             // earrings
             U(&h, sdTorus(rotZ(sub(V(fabsf(hp.x), hp.y, hp.z), V(0.36f, -0.12f, 0)), 1.5708f), 0.04f, 0.012f), M_GOLD);
+        } else if (c->hat == 14) { // sage: piled topknot
+            U(&h, dhair, M_HAIR);
+            U(&h, sdRoundCone(hp, V(0, 0.3f, -0.06f), V(0, 0.44f, -0.08f), 0.19f, 0.15f), M_HAIR);
+            U(&h, sdTorus(sub(hp, V(0, 0.4f, -0.06f)), 0.185f, 0.035f), M_CLOTH2);
+        } else if (c->hat == 15) { // bald on top, hair round the sides
+            U(&h, fmaxf(fmaxf(sdSph(sub(hp, V(0, 0.02f, -0.04f)), hr + 0.05f), hp.y - 0.06f), hp.z - 0.05f), M_HAIR);
         } else if (c->hat == 6) { // hood
             float hood = fmaxf(sdSph(sub(hp, V(0, 0.05f, -0.04f)), hr + 0.06f), hp.z - 0.2f + 0.25f * fmaxf(hp.y, 0));
             hood = fmaxf(hood, -sdSph(sub(hp, V(0, 0.0f, 0.1f)), hr - 0.02f));
@@ -1265,6 +1276,36 @@ static hit sdProp37(v3 p, float kind, const float *q) {
             v3 rr = rotX(sub(r, V(0, 0, 0.12f)), -t);
             U(&h, sdEll(sub(rr, V(0, 0.2f, 0)), V(0.09f, 0.22f, 0.04f)), PM(P_PINK)); }
         U(&h, sdCyl(sub(f, V(0, 0.05f, 0)), 0.05f, 0.09f), PM(P_YELLOW));
+    } else if (k == 19) { // nest with a parakeet; q0 nest grows, q1 bird pops in, q2 head turn, q3 wing flap
+        float g = fmaxf(q[0], 0.02f), b = q[1]; v3 n = mul(p, 1.0f / g); hit nh = {1e9f, M_NONE};
+        float tw = 0.02f * sinf(atan2f(n.z, n.x) * 9.0f + n.y * 40.0f);
+        U(&nh, smin(sdTorus(sub(n, V(0, 0.10f, 0)), 0.2f, 0.065f), sdEll(sub(n, V(0, 0.04f, 0)), V(0.2f, 0.06f, 0.2f)), 0.05f) - tw, PM(P_THATCH));
+        U(&h, nh.d * g * 0.8f, nh.m);
+        if (b > 0.05f) { v3 l = mul(rotY(sub(p, V(0, 0.16f, 0)), -q[2]), 1.0f / b); hit w = {1e9f, M_NONE};
+            U(&w, sdEll(sub(l, V(0, 0.13f, -0.02f)), V(0.13f, 0.15f, 0.16f)), PM(P_GREEN));
+            U(&w, sdSph(sub(l, V(0, 0.33f, 0.05f)), 0.115f), PM(P_GREEN));
+            U(&w, sdTorus(sub(l, V(0, 0.245f, 0.03f)), 0.085f, 0.022f), PM(P_PINK));
+            U(&w, sdRoundCone(l, V(0, 0.335f, 0.15f), V(0, 0.27f, 0.2f), 0.045f, 0.012f), PM(P_RED));
+            U(&w, sdRoundCone(l, V(0, 0.1f, -0.14f), V(0, 0.06f, -0.42f), 0.05f, 0.02f), PM(P_LEAF));
+            for (int i = -1; i <= 1; i += 2) { v3 e = sub(l, V(0.07f * i, 0.365f, 0.125f)); U(&w, sdSph(e, 0.042f), PM(P_WHITE)); U(&w, sdSph(sub(e, V(0.008f * i, 0, 0.026f)), 0.024f), PM(P_DARK));
+                U(&w, sdRoundCone(l, V(0.12f * i, 0.17f, 0), V((0.15f + 0.22f * q[3]) * i, 0.1f + 0.2f * q[3], -0.14f), 0.06f, 0.025f), PM(P_LEAF)); }
+            U(&h, w.d * b * 0.9f, w.m); }
+    } else if (k == 20) { // rocket flame: hangs down from the origin, q0 length
+        float a = 1e9f, b = 1e9f, sc = fmodf(gtime * 3.2f, 1.0f);
+        for (int i = 0; i < 6; i++) { float f = (i + sc) / 6.0f, w = 0.25f * (1 - f * 0.92f) * (0.8f + 0.5f * sstep(0, 0.2f, f));
+            v3 c = V(0.13f * f * sinf(f * 7.0f - gtime * 26.0f), -f * q[0], 0.08f * f * cosf(f * 6.0f - gtime * 21.0f));
+            a = smin(a, sdEll(sub(p, c), V(w, w * 1.8f, w)), 0.16f); if (f < 0.6f) b = smin(b, sdEll(sub(p, add(c, V(0, 0.03f, 0.17f * sqrtf(1 - f)))), V(w * 0.55f, w * 1.5f, w * 0.5f)), 0.05f); }
+        U(&h, a * 0.8f, PM(P_ORANGE)); U(&h, b * 0.8f, PM(P_YELLOW));
+    } else if (k == 21) { // small golden gate of heaven on its own cloud
+        for (int i = -1; i <= 1; i += 2) { U(&h, sdCyl(sub(p, V(0.6f * i, 0.9f, 0)), 0.8f, 0.13f), M_GOLD); U(&h, sdSph(sub(p, V(0.6f * i, 1.85f, 0)), 0.17f), M_GOLD); }
+        v3 a = sub(p, V(0, 1.55f, 0)); U(&h, fmaxf(fmaxf(fabsf(len2(a.x, a.y) - 0.6f) - 0.1f, fabsf(a.z) - 0.1f), -a.y), M_GOLD);
+        for (int i = -2; i <= 2; i++) U(&h, sdCap(p, V(0.2f * i, 0.2f, 0), V(0.2f * i, 1.6f, 0), 0.03f), M_GOLD);
+        float c = 1e9f; for (int i = 0; i < 6; i++) c = smin(c, sdSph(sub(p, V(-1.0f + 0.4f * i, -0.05f + 0.1f * (i & 1), 0.1f * sinf(i * 2.0f))), 0.34f), 0.12f);
+        U(&h, c, PM(P_CLOUD));
+    } else if (k == 22) { // rocky pinnacle, flat grassy top at y = 0
+        float r = 0.8f - p.y * 0.28f; float a = atan2f(p.z, p.x);
+        U(&h, fmaxf(len2(p.x, p.z) - r + 0.08f * sinf(a * 5.0f + p.y * 1.7f), p.y + 0.06f) * 0.75f, PM(P_ROCKB));
+        U(&h, sdEll(sub(p, V(0, -0.06f, 0)), V(0.92f, 0.07f, 0.92f)), PM(P_GRASS));
     } else if (k == 18) { // a crown on its own
         sdCrownFl(p, &h);
     } else if (k == 5) { // stone pillar that bursts open (q0)
@@ -1836,6 +1877,7 @@ static void setupLighting(void) {
         LT.skyCol = V(0.25f, 0.45f, 0.95f); LT.gndCol = V(0.7f, 0.72f, 0.8f); LT.fogCol = V(0.5f, 0.78f, 1.0f); LT.fogD = 0.0025f;
         LT.pl[0] = (plight){V(SP[0], SP[1], SP[2]), V(0, 0, 0), 0.0f, 0};
         LT.npl = 1; LT.exposure = 1.0f;
+        if (SP[5] > 0) { float k = SP[5]; LT.sunCol = mixv(LT.sunCol, V(0.45f, 0.55f, 1.05f), k); LT.skyCol = mixv(LT.skyCol, V(0.10f, 0.13f, 0.42f), k); LT.gndCol = mixv(LT.gndCol, V(0.12f, 0.13f, 0.35f), k); LT.fogCol = mixv(LT.fogCol, V(0.10f, 0.12f, 0.40f), k); }
         if (SP[4] > 0) { float k = SP[4]; LT.sunCol = mixv(LT.sunCol, mul(V(1.0f, 0.35f, 0.15f), 1.6f), k); LT.skyCol = mixv(LT.skyCol, V(0.5f, 0.12f, 0.1f), k); LT.gndCol = mixv(LT.gndCol, V(0.45f, 0.2f, 0.2f), k); LT.fogCol = mixv(LT.fogCol, V(0.6f, 0.15f, 0.1f), k); }
         break;
     default:
@@ -1937,6 +1979,8 @@ static v3 sky(v3 d, v3 *glow) {
     case 10: case 11: case 12: case 17: case 18: case 19: {
         float doom = scene == 10 ? SP[4] : 0.0f;
         if (scene == 10) c = mixv(mixv(V(0.5f, 0.78f, 1.0f), V(0.01f, 0.12f, 0.6f), sstep(-0.05f, 0.7f, el)), mixv(V(1.0f, 0.35f, 0.08f), V(0.15f, 0.02f, 0.05f), sstep(-0.05f, 0.6f, el)), doom);
+        if (scene == 10 && SP[5] > 0) { c = mixv(c, mixv(V(0.16f, 0.14f, 0.55f), V(0.02f, 0.02f, 0.2f), sstep(-0.05f, 0.6f, el)), SP[5]); c = add(c, starField(d, 2.2f * SP[5])); }
+        if (scene == 10) {}
         else if (scene == 11) c = mixv(mixv(V(1.0f, 0.45f, 0.1f), V(0.7f, 0.15f, 0.3f), sstep(-0.05f, 0.18f, el)), V(0.08f, 0.02f, 0.2f), sstep(0.12f, 0.5f, el));
         else if (scene == 12) c = mixv(mixv(V(1.0f, 0.72f, 0.35f), V(0.95f, 0.85f, 0.7f), sstep(-0.05f, 0.2f, el)), V(0.25f, 0.55f, 0.95f), sstep(0.15f, 0.7f, el));
         else if (scene == 17) c = mixv(mixv(V(1.0f, 0.55f, 0.15f), V(0.95f, 0.4f, 0.3f), sstep(-0.05f, 0.18f, el)), V(0.2f, 0.08f, 0.35f), sstep(0.15f, 0.6f, el));
@@ -1945,6 +1989,7 @@ static v3 sky(v3 d, v3 *glow) {
         if (el > 0.02f) { float cl = fbm(V(d.x * 1.8f / (el + 0.25f), 4.0f, d.z * 1.8f / (el + 0.25f) + gtime * 0.01f));
             float m = sstep(0.55f, 0.6f, cl) * sstep(0.02f, 0.12f, el) * (1.0f - sstep(0.4f, 0.7f, el));
             v3 cc = (scene == 11 || scene == 19 || scene == 17) ? V(1.0f, 0.62f, 0.55f) : (scene == 12 || scene == 18 ? V(1.0f, 1.0f, 1.0f) : mixv(V(1.0f, 1.0f, 1.0f), V(0.5f, 0.15f, 0.12f), doom));
+            if (scene == 10 && SP[5] > 0) cc = mixv(cc, V(0.22f, 0.24f, 0.6f), SP[5]);
             c = mixv(c, cc, m * 0.85f); }
         if (scene == 11 || scene == 12 || scene == 17 || scene == 18 || scene == 19) {
             float r1 = mountainRidge(az, scene == 11 ? 3.0f : 5.0f, 0.2f) - 0.05f, r2 = mountainRidge(az + 2.0f, 8.0f, 0.12f) - 0.06f;
@@ -2234,12 +2279,14 @@ static v3 shadePoint0(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
     v3 sunC = LT.sunCol;
     float wrap = (m == M_FUR || m == M_SKIN || m == M_CLOTH || m == M_CLOTH2) ? 0.25f : 0.0f;
     float dif = clampf((ndl + wrap) / (1 + wrap), 0, 1);
-    int toon = which >= 0 && ((objs[which].type == 21 && objs[which].prm >= 40) || (objs[which].type == 37 && (int)(objs[which].prm + 0.5f) == 18));
+    int toon = which >= 0 && ((objs[which].type == 21 && objs[which].prm >= 40) || (objs[which].type == 37 && (int)(objs[which].prm + 0.5f) >= 18) || objs[which].type == 32);
     float sh = 1.0f;
 #ifndef NOSHADOW
     if (dif > 0.001f && len(sunC) > 0.05f) sh = softShadow(add(p, mul(n, (m == M_FUR || m == M_BEARD || m == M_HAIR || m == M_HAY || m == M_PLANT) ? 0.04f : 0.01f)), LT.sunDir, 12.0f, 6.0f);
 #endif
     if (toon && m != M_GEM) {   // three flat tones: shadow, base, light. No specular, one bright rim
+        if (objs[which].type == 32) { float up = n.y * 0.6f + 0.4f * ndl; float w = sstep(-0.12f, -0.02f, up); *glow = V(0, 0, 0); v3 cw = mixv(V(0.80f, 0.93f, 1.12f), V(1.22f, 1.22f, 1.22f), w); if (scene == 10 && SP[5] > 0) cw = mixv(cw, mul(V(0.34f, 0.38f, 0.85f), 0.7f + 0.3f * w), SP[5]); return cw; }
+        if (objs[which].type == 37 && (int)(objs[which].prm + 0.5f) == 20) { v3 fc = m == PM(P_ORANGE) ? V(1.0f, 0.16f, 0.01f) : V(1.15f, 0.72f, 0.05f); *glow = mul(fc, 0.2f); return fc; }
         float lit = sstep(0.16f, 0.21f, dif * (0.35f + 0.65f * sh)), hi = sstep(0.74f, 0.78f, dif * sh);
         v3 base = mul(alb, 0.60f + 0.30f * lit + 0.16f * hi);
         v3 c = vmul(base, V(0.93f + 0.14f * lit, 0.90f + 0.12f * lit, 1.04f - 0.04f * lit));
@@ -2456,7 +2503,7 @@ int main(void) {
                 case 34: o->bound = 1.05f; break;
                 case 35: o->bound = 3.4f; o->bc = V(0.3f, 1.2f, 0); break;
                 case 36: o->bound = 0.4f; break;
-                case 37: { int k = (int)(o->prm + 0.5f); o->bound = k == 14 ? 14.5f : k == 15 ? 5.5f : k == 17 ? 1.9f : k == 1 ? 3.8f : (k == 5 ? 2.9f : (k == 0 ? 1.0f : (k == 4 ? 0.7f : (k == 6 ? 7.5f : (k == 9 ? 3.8f : (k == 8 ? 0.3f : 1.5f)))))); o->bc = k == 14 ? V(0, 7.0f, 0) : k == 15 ? V(0, 2.2f, -0.6f) : k == 17 ? V(0, -0.3f, 0) : k == 1 ? V(0, 2.0f, 0) : (k == 5 ? V(0, 1.35f, 0) : (k == 0 ? V(0, 0.4f, 0) : (k == 6 ? V(0.3f, 3.3f, 0) : (k == 9 ? V(0, 1.8f, 0) : (k == 7 ? V(0, 1.3f, 0) : V(0, 0, 0)))))); break; }
+                case 37: { int k = (int)(o->prm + 0.5f); o->bound = k == 19 ? 0.85f : k == 20 ? 3.2f : k == 21 ? 2.2f : k == 22 ? 9.0f : k == 14 ? 14.5f : k == 15 ? 5.5f : k == 17 ? 1.9f : k == 1 ? 3.8f : (k == 5 ? 2.9f : (k == 0 ? 1.0f : (k == 4 ? 0.7f : (k == 6 ? 7.5f : (k == 9 ? 3.8f : (k == 8 ? 0.3f : 1.5f)))))); o->bc = k == 19 ? V(0, 0.2f, 0) : k == 20 ? V(0, -1.2f, 0) : k == 21 ? V(0, 0.8f, 0) : k == 22 ? V(0, -4.0f, 0) : k == 14 ? V(0, 7.0f, 0) : k == 15 ? V(0, 2.2f, -0.6f) : k == 17 ? V(0, -0.3f, 0) : k == 1 ? V(0, 2.0f, 0) : (k == 5 ? V(0, 1.35f, 0) : (k == 0 ? V(0, 0.4f, 0) : (k == 6 ? V(0.3f, 3.3f, 0) : (k == 9 ? V(0, 1.8f, 0) : (k == 7 ? V(0, 1.3f, 0) : V(0, 0, 0)))))); break; }
                 case 38: o->bound = 1.2f; o->bc = V(0, 0.3f, 0.2f); break;
                 case 39: o->bound = 1.2f; o->bc = V(0, 0.6f, 0.1f); break;
                 default: o->bound = 1.0f;
