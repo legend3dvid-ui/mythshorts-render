@@ -1,0 +1,657 @@
+[
+ {
+  "start": 0.0,
+  "end": 3.6,
+  "text": "You just got home and everyone you know is dead.",
+  "words": [
+   {
+    "start": 0.0,
+    "end": 0.38,
+    "word": " You",
+    "prob": 0.573
+   },
+   {
+    "start": 0.38,
+    "end": 0.96,
+    "word": " just",
+    "prob": 0.944
+   },
+   {
+    "start": 0.96,
+    "end": 1.26,
+    "word": " got",
+    "prob": 0.988
+   },
+   {
+    "start": 1.26,
+    "end": 1.54,
+    "word": " home",
+    "prob": 0.998
+   },
+   {
+    "start": 1.54,
+    "end": 1.96,
+    "word": " and",
+    "prob": 0.744
+   },
+   {
+    "start": 1.96,
+    "end": 2.34,
+    "word": " everyone",
+    "prob": 0.997
+   },
+   {
+    "start": 2.34,
+    "end": 2.62,
+    "word": " you",
+    "prob": 0.979
+   },
+   {
+    "start": 2.62,
+    "end": 2.88,
+    "word": " know",
+    "prob": 0.999
+   },
+   {
+    "start": 2.88,
+    "end": 3.22,
+    "word": " is",
+    "prob": 0.965
+   },
+   {
+    "start": 3.22,
+    "end": 3.6,
+    "word": " dead.",
+    "prob": 0.994
+   }
+  ]
+ },
+ {
+  "start": 4.0,
+  "end": 6.5,
+  "text": "You only went to ask a God who your daughter should marry,",
+  "words": [
+   {
+    "start": 4.0,
+    "end": 4.1,
+    "word": " You",
+    "prob": 0.993
+   },
+   {
+    "start": 4.1,
+    "end": 4.26,
+    "word": " only",
+    "prob": 0.996
+   },
+   {
+    "start": 4.26,
+    "end": 4.44,
+    "word": " went",
+    "prob": 0.995
+   },
+   {
+    "start": 4.44,
+    "end": 4.58,
+    "word": " to",
+    "prob": 0.999
+   },
+   {
+    "start": 4.58,
+    "end": 4.78,
+    "word": " ask",
+    "prob": 0.998
+   },
+   {
+    "start": 4.78,
+    "end": 4.94,
+    "word": " a",
+    "prob": 0.978
+   },
+   {
+    "start": 4.94,
+    "end": 5.16,
+    "word": " God",
+    "prob": 0.748
+   },
+   {
+    "start": 5.16,
+    "end": 5.4,
+    "word": " who",
+    "prob": 0.969
+   },
+   {
+    "start": 5.4,
+    "end": 5.6,
+    "word": " your",
+    "prob": 0.996
+   },
+   {
+    "start": 5.6,
+    "end": 5.88,
+    "word": " daughter",
+    "prob": 0.996
+   },
+   {
+    "start": 5.88,
+    "end": 6.14,
+    "word": " should",
+    "prob": 0.998
+   },
+   {
+    "start": 6.14,
+    "end": 6.5,
+    "word": " marry,",
+    "prob": 0.996
+   }
+  ]
+ },
+ {
+  "start": 6.94,
+  "end": 8.28,
+  "text": "but he was listening to a song.",
+  "words": [
+   {
+    "start": 6.94,
+    "end": 7.14,
+    "word": " but",
+    "prob": 0.986
+   },
+   {
+    "start": 7.14,
+    "end": 7.26,
+    "word": " he",
+    "prob": 0.978
+   },
+   {
+    "start": 7.26,
+    "end": 7.38,
+    "word": " was",
+    "prob": 0.999
+   },
+   {
+    "start": 7.38,
+    "end": 7.7,
+    "word": " listening",
+    "prob": 0.999
+   },
+   {
+    "start": 7.7,
+    "end": 7.86,
+    "word": " to",
+    "prob": 0.999
+   },
+   {
+    "start": 7.86,
+    "end": 8.0,
+    "word": " a",
+    "prob": 0.998
+   },
+   {
+    "start": 8.0,
+    "end": 8.28,
+    "word": " song.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 8.64,
+  "end": 9.14,
+  "text": "So you waited.",
+  "words": [
+   {
+    "start": 8.64,
+    "end": 8.68,
+    "word": " So",
+    "prob": 0.995
+   },
+   {
+    "start": 8.68,
+    "end": 8.84,
+    "word": " you",
+    "prob": 0.97
+   },
+   {
+    "start": 8.84,
+    "end": 9.14,
+    "word": " waited.",
+    "prob": 0.995
+   }
+  ]
+ },
+ {
+  "start": 9.54,
+  "end": 10.34,
+  "text": "The song ends.",
+  "words": [
+   {
+    "start": 9.54,
+    "end": 9.64,
+    "word": " The",
+    "prob": 0.993
+   },
+   {
+    "start": 9.64,
+    "end": 9.88,
+    "word": " song",
+    "prob": 0.998
+   },
+   {
+    "start": 9.88,
+    "end": 10.34,
+    "word": " ends.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 10.7,
+  "end": 13.44,
+  "text": "You read him your list of husbands and he starts laughing.",
+  "words": [
+   {
+    "start": 10.7,
+    "end": 10.94,
+    "word": " You",
+    "prob": 0.997
+   },
+   {
+    "start": 10.94,
+    "end": 11.14,
+    "word": " read",
+    "prob": 0.999
+   },
+   {
+    "start": 11.14,
+    "end": 11.34,
+    "word": " him",
+    "prob": 0.997
+   },
+   {
+    "start": 11.34,
+    "end": 11.56,
+    "word": " your",
+    "prob": 0.879
+   },
+   {
+    "start": 11.56,
+    "end": 11.74,
+    "word": " list",
+    "prob": 0.998
+   },
+   {
+    "start": 11.74,
+    "end": 11.92,
+    "word": " of",
+    "prob": 0.999
+   },
+   {
+    "start": 11.92,
+    "end": 12.26,
+    "word": " husbands",
+    "prob": 0.998
+   },
+   {
+    "start": 12.26,
+    "end": 12.58,
+    "word": " and",
+    "prob": 0.812
+   },
+   {
+    "start": 12.58,
+    "end": 12.7,
+    "word": " he",
+    "prob": 0.999
+   },
+   {
+    "start": 12.7,
+    "end": 12.94,
+    "word": " starts",
+    "prob": 0.999
+   },
+   {
+    "start": 12.94,
+    "end": 13.44,
+    "word": " laughing.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 13.72,
+  "end": 14.68,
+  "text": "They are all dead.",
+  "words": [
+   {
+    "start": 13.72,
+    "end": 13.94,
+    "word": " They",
+    "prob": 0.996
+   },
+   {
+    "start": 13.94,
+    "end": 14.08,
+    "word": " are",
+    "prob": 0.993
+   },
+   {
+    "start": 14.08,
+    "end": 14.32,
+    "word": " all",
+    "prob": 0.999
+   },
+   {
+    "start": 14.32,
+    "end": 14.68,
+    "word": " dead.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 15.26,
+  "end": 17.94,
+  "text": "That one song took a hundred million years.",
+  "words": [
+   {
+    "start": 15.26,
+    "end": 15.44,
+    "word": " That",
+    "prob": 0.996
+   },
+   {
+    "start": 15.44,
+    "end": 15.76,
+    "word": " one",
+    "prob": 0.997
+   },
+   {
+    "start": 15.76,
+    "end": 16.16,
+    "word": " song",
+    "prob": 0.999
+   },
+   {
+    "start": 16.16,
+    "end": 16.4,
+    "word": " took",
+    "prob": 0.997
+   },
+   {
+    "start": 16.4,
+    "end": 16.58,
+    "word": " a",
+    "prob": 0.79
+   },
+   {
+    "start": 16.58,
+    "end": 16.94,
+    "word": " hundred",
+    "prob": 0.979
+   },
+   {
+    "start": 16.94,
+    "end": 17.36,
+    "word": " million",
+    "prob": 0.998
+   },
+   {
+    "start": 17.36,
+    "end": 17.94,
+    "word": " years.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 18.3,
+  "end": 20.54,
+  "text": "So you go home and people have shrunk.",
+  "words": [
+   {
+    "start": 18.3,
+    "end": 18.48,
+    "word": " So",
+    "prob": 0.998
+   },
+   {
+    "start": 18.48,
+    "end": 18.62,
+    "word": " you",
+    "prob": 0.994
+   },
+   {
+    "start": 18.62,
+    "end": 18.8,
+    "word": " go",
+    "prob": 0.999
+   },
+   {
+    "start": 18.8,
+    "end": 19.12,
+    "word": " home",
+    "prob": 0.998
+   },
+   {
+    "start": 19.12,
+    "end": 19.68,
+    "word": " and",
+    "prob": 0.985
+   },
+   {
+    "start": 19.68,
+    "end": 19.98,
+    "word": " people",
+    "prob": 0.999
+   },
+   {
+    "start": 19.98,
+    "end": 20.22,
+    "word": " have",
+    "prob": 0.999
+   },
+   {
+    "start": 20.22,
+    "end": 20.54,
+    "word": " shrunk.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 20.86,
+  "end": 22.74,
+  "text": "Now your daughter is a giant.",
+  "words": [
+   {
+    "start": 20.86,
+    "end": 21.24,
+    "word": " Now",
+    "prob": 0.998
+   },
+   {
+    "start": 21.24,
+    "end": 21.52,
+    "word": " your",
+    "prob": 0.921
+   },
+   {
+    "start": 21.52,
+    "end": 21.98,
+    "word": " daughter",
+    "prob": 0.997
+   },
+   {
+    "start": 21.98,
+    "end": 22.26,
+    "word": " is",
+    "prob": 0.998
+   },
+   {
+    "start": 22.26,
+    "end": 22.42,
+    "word": " a",
+    "prob": 0.998
+   },
+   {
+    "start": 22.42,
+    "end": 22.74,
+    "word": " giant.",
+    "prob": 0.996
+   }
+  ]
+ },
+ {
+  "start": 23.1,
+  "end": 25.18,
+  "text": "So her new husband takes his plow",
+  "words": [
+   {
+    "start": 23.1,
+    "end": 23.48,
+    "word": " So",
+    "prob": 0.999
+   },
+   {
+    "start": 23.48,
+    "end": 23.68,
+    "word": " her",
+    "prob": 0.994
+   },
+   {
+    "start": 23.68,
+    "end": 23.92,
+    "word": " new",
+    "prob": 0.998
+   },
+   {
+    "start": 23.92,
+    "end": 24.22,
+    "word": " husband",
+    "prob": 0.999
+   },
+   {
+    "start": 24.22,
+    "end": 24.58,
+    "word": " takes",
+    "prob": 0.995
+   },
+   {
+    "start": 24.58,
+    "end": 24.82,
+    "word": " his",
+    "prob": 0.998
+   },
+   {
+    "start": 24.82,
+    "end": 25.18,
+    "word": " plow",
+    "prob": 0.819
+   }
+  ]
+ },
+ {
+  "start": 25.18,
+  "end": 27.1,
+  "text": "and pulls her down to his size.",
+  "words": [
+   {
+    "start": 25.18,
+    "end": 25.6,
+    "word": " and",
+    "prob": 0.992
+   },
+   {
+    "start": 25.6,
+    "end": 25.88,
+    "word": " pulls",
+    "prob": 0.988
+   },
+   {
+    "start": 25.88,
+    "end": 26.06,
+    "word": " her",
+    "prob": 0.998
+   },
+   {
+    "start": 26.06,
+    "end": 26.34,
+    "word": " down",
+    "prob": 0.999
+   },
+   {
+    "start": 26.34,
+    "end": 26.58,
+    "word": " to",
+    "prob": 0.999
+   },
+   {
+    "start": 26.58,
+    "end": 26.78,
+    "word": " his",
+    "prob": 0.999
+   },
+   {
+    "start": 26.78,
+    "end": 27.1,
+    "word": " size.",
+    "prob": 0.967
+   }
+  ]
+ },
+ {
+  "start": 27.1,
+  "end": 30.28,
+  "text": "This is the story of King Cuckooed Me.",
+  "words": [
+   {
+    "start": 27.1,
+    "end": 27.68,
+    "word": " This",
+    "prob": 0.622
+   },
+   {
+    "start": 27.68,
+    "end": 28.08,
+    "word": " is",
+    "prob": 0.994
+   },
+   {
+    "start": 28.08,
+    "end": 28.24,
+    "word": " the",
+    "prob": 0.996
+   },
+   {
+    "start": 28.24,
+    "end": 28.6,
+    "word": " story",
+    "prob": 0.995
+   },
+   {
+    "start": 28.6,
+    "end": 29.06,
+    "word": " of",
+    "prob": 0.998
+   },
+   {
+    "start": 29.06,
+    "end": 29.6,
+    "word": " King",
+    "prob": 0.86
+   },
+   {
+    "start": 29.6,
+    "end": 30.16,
+    "word": " Cuckooed",
+    "prob": 0.731
+   },
+   {
+    "start": 30.16,
+    "end": 30.28,
+    "word": " Me.",
+    "prob": 0.642
+   }
+  ]
+ }
+]

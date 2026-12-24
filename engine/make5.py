@@ -241,10 +241,10 @@ def overlays(img, d, T, sh, u):
         if t0 <= T <= t1:
             k = eo((T - t0) / 0.2)
             draw_center(dr, txt, H * y, W * 0.11 * (0.75 + 0.25 * k), fill=(255, 255, 255))
-    for (txt, t0, t1, y) in d.get('big', []):
+    for (txt, t0, t1, y, *sz) in d.get('big', []):
         if t0 <= T <= t1:
             a = T - t0; k = 1 + .55 * math.exp(-a * 16) * math.cos(a * 40)
-            draw_center(dr, txt, H * y + W * .012 * math.sin(a * 70) * math.exp(-a * 5), W * 0.3 * k, fill=(255, 214, 40))
+            draw_center(dr, txt, H * y + W * .012 * math.sin(a * 70) * math.exp(-a * 5), W * (sz[0] if sz else 0.3) * k, fill=(255, 214, 40))
     for (txt, pt, t0, t1) in d.get('labels', []):
         if t0 <= T <= t1:
             p = project(pt, cam, tgt, fov, W, H)

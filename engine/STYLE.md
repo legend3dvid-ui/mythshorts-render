@@ -37,3 +37,8 @@
 ## Making a video with the cast (see videos/Trishanku)
 - `act.py`: Cast (standing, posed) and Fall (tumbling, can be stopped). `CAST_LOOK = True` in the story turns on the look and caption style.
 - `retime.py` adds silence after big moments so the payoff lands. Music stops when the action stops.
+
+## Story format (from 2026-12-23)
+- First line is "YOU are / YOU just...", and something is already going wrong on frame one. Keep "you" to the end.
+- How you got here -> it gets worse -> how it ends -> last line: "This is the story of <name>." The name is never said earlier. No call to action after it.
+- `stage.py` holds shared poses, skies and heaven; add new poses there.
