@@ -1485,6 +1485,7 @@ static hit sdPuff(v3 p, float seed) {
 // =====================================================================================
 //                                   SCENE / OBJECTS
 // =====================================================================================
+static int HQ = 0;   // high quality look, set by the environment variable HQ
 typedef struct { int type; v3 pos; float yaw, pitch, s; float prm; float q[65]; int nq; float bound; v3 bc; dogRig rig; } obj;
 #define MAXOBJ 16
 static obj objs[MAXOBJ]; static int nobj;
@@ -1656,6 +1657,15 @@ static hit envSDF(v3 p) {
         float river = sstep(1.6f, 0.9f, fabsf(p.z + 3.0f));
         float g = 0.15f * sinf(p.x * 0.5f) * sinf(p.z * 0.4f + 1.0f) - 0.5f * river;
         U(&h, (p.y - g) * 0.8f, river > 0.6f ? PM(P_SAND) : PM(P_GRASS));
+        if (HQ && p.y - g < 0.40f && p.z > -8.0f) {               // real tufts and small flowers
+            float cs = 0.30f, cx = floorf(p.x / cs), cz = floorf(p.z / cs), best = 0.29f, fl = 0.29f; int fm = P_WHITE;
+            for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { int a = (int)cx + i, b = (int)cz + j; float r0 = hash3(a, b, 11); if (r0 > 0.80f) continue;
+                float ox = (a + 0.2f + 0.6f * hash3(a, b, 12)) * cs, oz = (b + 0.2f + 0.6f * hash3(a, b, 13)) * cs; if (sstep(1.6f, 0.9f, fabsf(oz + 3.0f)) > 0.3f) continue;
+                float gy = 0.15f * sinf(ox * 0.5f) * sinf(oz * 0.4f + 1.0f), H0 = 0.05f + 0.08f * hash3(a, b, 14), sw = 0.035f * sinf(gtime * 2.1f + ox * 1.7f + oz);
+                v3 l = V(p.x - ox, p.y - gy, p.z - oz); if (len(V(l.x, l.y - 0.1f, l.z)  ) > 0.36f) { best = fminf(best, len(V(l.x, l.y - 0.1f, l.z)) - 0.22f); continue; }
+                for (int k = 0; k < 5; k++) { float an = k * 1.2566f + r0 * 9.0f, hh = H0 * (0.7f + 0.5f * hash3(a + k, b, 15)); v3 tip = V((0.055f + 0.05f * r0) * cosf(an) + sw, hh, (0.055f + 0.05f * r0) * sinf(an)); best = fminf(best, sdRoundCone(l, V(0.015f * cosf(an), -0.02f, 0.015f * sinf(an)), tip, 0.011f, 0.002f)); }
+                if (r0 < 0.07f) { v3 c = V(sw * 1.4f, H0 + 0.09f, 0); best = fminf(best, sdCap(l, V(0, 0, 0), c, 0.007f)); v3 q = sub(l, c); float pa = atan2f(q.z, q.x); float d = sdEll(q, V(0.052f + 0.012f * cosf(pa * 5.0f), 0.016f, 0.052f + 0.012f * cosf(pa * 5.0f))) * 0.7f; float ce = sdSph(sub(q, V(0, 0.012f, 0)), 0.018f); if (d < fl) { fl = d; fm = hash3(a, b, 16) > 0.5f ? P_WHITE : P_PINK; } if (ce < fl) { fl = ce; fm = P_YELLOW; } } }
+            U(&h, best * 0.8f, PM(P_LEAF)); U(&h, fl, PM(fm)); }
         { float cs = 2.2f; float cx = floorf(p.x / cs), cz = floorf(p.z / cs); float best = 1e9f, bt = 1e9f;
           for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
             int ix = (int)cx + i, iz = (int)cz + j;
@@ -1876,6 +1886,8 @@ static hit envSDF(v3 p) {
 typedef struct { v3 pos, col; float rad; int shadow; } plight;
 typedef struct { v3 sunDir, sunCol, skyCol, gndCol, fogCol; float fogD; plight pl[4]; int npl; float exposure; } lighting;
 static lighting LT;
+// HQ: high quality look: directional key, cool fill, rim, surface detail (set by the environment variable HQ)
+
 static void setupLighting(void) {
     memset(&LT, 0, sizeof LT); LT.exposure = 1.0f;
     switch (scene) {
@@ -1956,7 +1968,7 @@ static void setupLighting(void) {
         LT.skyCol = V(0.5f, 0.35f, 0.5f); LT.gndCol = V(0.45f, 0.3f, 0.15f); LT.fogCol = V(0.95f, 0.6f, 0.45f); LT.fogD = 0.008f;
         LT.pl[0] = (plight){V(SP[0], SP[1], SP[2]), V(0, 0, 0), 0, 0}; LT.npl = 0; break;
     case 18: LT.sunDir = norm(V(SP[0], SP[1], SP[2])); LT.sunCol = mul(V(1.0f, 0.92f, 0.8f), 2.0f);
-        LT.skyCol = V(0.4f, 0.55f, 0.9f); LT.gndCol = V(0.25f, 0.4f, 0.15f); LT.fogCol = V(0.7f, 0.82f, 0.95f); LT.fogD = 0.012f;
+        LT.skyCol = V(0.4f, 0.55f, 0.9f); LT.gndCol = V(0.25f, 0.4f, 0.15f); LT.fogCol = V(0.7f, 0.82f, 0.95f); LT.fogD = 0.012f; if (HQ) { LT.fogCol = V(0.26f, 0.46f, 0.72f); LT.fogD = 0.016f; }
         LT.pl[0] = (plight){V(SP[0], SP[1], SP[2]), V(0, 0, 0), 0, 0}; LT.npl = 0; break;
     case 19: LT.sunDir = norm(V(SP[0], SP[1], SP[2])); LT.sunCol = mul(V(1.0f, 0.55f, 0.3f), 1.9f);
         LT.skyCol = V(0.4f, 0.25f, 0.55f); LT.gndCol = V(0.35f, 0.25f, 0.2f); LT.fogCol = V(0.6f, 0.35f, 0.45f); LT.fogD = 0.006f;
@@ -2074,6 +2086,7 @@ static v3 sky(v3 d, v3 *glow) {
         else if (scene == 11) c = mixv(mixv(V(1.0f, 0.45f, 0.1f), V(0.7f, 0.15f, 0.3f), sstep(-0.05f, 0.18f, el)), V(0.08f, 0.02f, 0.2f), sstep(0.12f, 0.5f, el));
         else if (scene == 12) c = mixv(mixv(V(1.0f, 0.72f, 0.35f), V(0.95f, 0.85f, 0.7f), sstep(-0.05f, 0.2f, el)), V(0.25f, 0.55f, 0.95f), sstep(0.15f, 0.7f, el));
         else if (scene == 17) c = mixv(mixv(V(1.0f, 0.55f, 0.15f), V(0.95f, 0.4f, 0.3f), sstep(-0.05f, 0.18f, el)), V(0.2f, 0.08f, 0.35f), sstep(0.15f, 0.6f, el));
+        else if (scene == 18 && HQ) c = mixv(mixv(V(0.62f, 0.78f, 0.88f), V(0.26f, 0.56f, 0.92f), sstep(-0.05f, 0.22f, el)), V(0.03f, 0.17f, 0.55f), sstep(0.15f, 0.75f, el));
         else if (scene == 18) c = mixv(mixv(V(0.85f, 0.92f, 1.0f), V(0.55f, 0.78f, 1.0f), sstep(-0.05f, 0.2f, el)), V(0.1f, 0.35f, 0.85f), sstep(0.15f, 0.7f, el));
         else c = mixv(mixv(V(1.0f, 0.5f, 0.2f), V(0.85f, 0.3f, 0.45f), sstep(-0.05f, 0.18f, el)), V(0.12f, 0.06f, 0.3f), sstep(0.12f, 0.55f, el));
         if (el > 0.02f) { float cl = fbm(V(d.x * 1.8f / (el + 0.25f), 4.0f, d.z * 1.8f / (el + 0.25f) + gtime * 0.01f));
@@ -2345,6 +2358,76 @@ static v3 shadePoint(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
     col = add(col, mul(V(0.55f, 0.35f, 1.0f), rim * 0.6f * (1.0f - fill)));
     return col;
 }
+// ---- HQ look ----------------------------------------------------------------------
+static v3 R_ro, R_fw, R_rt, R_up;
+static float shadowHQ(v3 ro, v3 rd, float tmax, float k) {      // many small steps, no jumps when a bounding sphere is entered
+    float res = 1.0f, t = 0.02f; gShadow = 1;
+    for (int i = 0; i < 170 && t < tmax; i++) {
+        v3 p = add(ro, mul(rd, t)); float near = 1e9f, ex = 1e9f, reach = 0.12f + t / k;
+        for (int j = 0; j < nobj; j++) { obj *o = &objs[j]; v3 lp = toLocal(o, p); float bl = (len(sub(lp, o->bc)) - o->bound) * o->s;
+            if (bl > reach) { near = fminf(near, bl - reach * 0.6f); continue; }
+            hit h = objSDF(o, lp); if (h.m != M_NONE) ex = fminf(ex, h.d * o->s); }
+        float he = envSDF(p).d; if (t < 0.12f) he = fmaxf(he, 0.02f);
+        float d = fminf(ex, he); if (d < 0.0006f) { gShadow = 0; return 0; }
+        res = fminf(res, k * d / t); t += clampf(fminf(d, near) * 0.65f, 0.006f, 0.35f);
+    }
+    gShadow = 0; res = clampf(res, 0, 1); return res * res * (3 - 2 * res);
+}
+static v3 bump(v3 n, v3 g, float a) { g = sub(g, mul(n, dot(g, n))); return norm(sub(n, mul(g, a))); }
+static float detailH(v3 l, int kind) {                          // height fields for small relief
+    if (kind == 0) { float a = l.x * 7.0f + l.z * 5.0f + 1.6f * sinf(l.y * 3.0f); return 0.5f * sinf(a + 2.2f * vnoise(mul(l, 3.0f))) * vnoise(V(l.x * 2.5f, l.y * 1.6f, l.z * 2.5f)); }  // cloth folds
+    if (kind == 1) return fbm(mul(l, 5.0f)) + 0.10f * vnoise(mul(l, 14.0f));                                              // stone
+    return fbm(V(l.x * 26.0f, l.y * 2.5f, l.z * 26.0f));                                                                  // wood grain
+}
+static v3 detailG(v3 l, int kind) { float e = 0.012f, h = detailH(l, kind); return mul(V(detailH(add(l, V(e, 0, 0)), kind) - h, detailH(add(l, V(0, e, 0)), kind) - h, detailH(add(l, V(0, 0, e)), kind) - h), 1 / e); }
+static v3 shadeHQ(v3 p, v3 rd, int m, int which, v3 n, v3 alb, float metal, v3 emis, v3 *glow, float pixScale) {
+    v3 l = which >= 0 ? toLocal(&objs[which], p) : p; int type = which >= 0 ? objs[which].type : 0, prop = type == 37 ? (int)(objs[which].prm + 0.5f) : 0;
+    *glow = V(0, 0, 0); float night = scene == 10 ? SP[5] : 0;
+    if (prop == 20) { v3 fc = m == PM(P_ORANGE) ? V(1.0f, 0.16f, 0.01f) : V(1.15f, 0.72f, 0.05f); *glow = mul(fc, 0.5f); return mul(fc, 1.3f); }
+    int eye = m == M_EYE || ((type == 21 || type == 37) && (m == PM(P_WHITE) || m == PM(P_DARK)) && type == 21), cloth = m == M_CLOTH || m == M_CLOTH2, cloud = type == 32 || m == PM(P_CLOUD);
+    float fade = clampf(1.0f - pixScale * 60.0f, 0, 1), relief = 0;
+    // surface detail
+    if (cloth) { n = bump(n, detailG(l, 0), 0.10f * fade); alb = mul(alb, 0.93f + 0.14f * vnoise(mul(l, 60.0f))); }
+    else if (m == M_SKIN) alb = mixv(alb, vmul(alb, V(1.15f, 0.72f, 0.66f)), 0.35f * vnoise(mul(l, 4.0f)));
+    else if (m == PM(P_ROCKL) || m == PM(P_ROCKB) || m == PM(P_MARBLE)) {
+        float row = floorf(l.y / 0.42f), fx = fabsf(n.x) > 0.7f ? l.z : l.x, bx = fx / 0.62f + 0.5f * fmodf(fabsf(row), 2.0f), jy = fabsf(l.y / 0.42f - row - 0.5f), jx = fabsf(bx - floorf(bx) - 0.5f);
+        float wob = 0.02f * vnoise(mul(l, 9.0f)), joint = prop == 24 ? sstep(0.455f + wob, 0.485f + wob, fmaxf(jy, jx)) : 0;
+        float tone = hash3((int)row, (int)floorf(bx), 7), cr = fabsf(fbm(mul(l, 2.3f)) - 0.5f); relief = joint;
+        n = bump(n, detailG(l, 1), 0.035f * fade); alb = mul(alb, (0.80f + 0.30f * tone) * (0.86f + 0.28f * fbm(mul(l, 6.0f)))); alb = mul(alb, 1 - 0.55f * joint); cr = fabsf(vnoise(add(mul(l, 1.9f), mul(V(vnoise(mul(l, 6.0f)), vnoise(add(mul(l, 6.0f), V(4, 4, 4))), 0), 0.5f))) - 0.5f); alb = mul(alb, 1 - 0.0f * cr);
+        alb = mixv(alb, V(0.12f, 0.30f, 0.06f), 0.6f * sstep(0.5f, 0.72f, fbm(add(mul(l, 1.7f), V(3, 1, 2)))) * sstep(1.4f, 0.0f, l.y));
+    } else if (m == PM(P_TRUNK) || m == PM(P_BARK) ) { if (prop != 23) { n = bump(n, detailG(l, 2), 0.05f * fade); alb = mul(alb, 0.75f + 0.5f * detailH(l, 2)); } else alb = mul(alb, 0.82f + 0.36f * fbm(V(l.x * 18.0f, l.y * 7.0f, l.z * 18.0f))); }
+    else if (m == M_HAIR || m == M_BEARD) { float st = vnoise(V(l.x * 38.0f, l.y * 5.0f, l.z * 38.0f)); alb = mul(alb, 0.72f + 0.6f * st); }
+    else if (m == PM(P_GRASS) && which < 0) {
+        float a = fbm(V(p.x * 0.7f, 0, p.z * 0.7f)), b = fbm(V(p.x * 3.1f + 7, 0, p.z * 3.1f)), bl = vnoise(V(p.x * 55.0f + 3.0f * vnoise(V(p.x * 6.0f, 1, p.z * 6.0f)), 0, p.z * 11.0f));
+        alb = mixv(V(0.10f, 0.36f, 0.05f), V(0.36f, 0.62f, 0.08f), clampf(0.15f + 0.5f * a + 0.5f * b, 0, 1)); alb = mixv(alb, V(0.50f, 0.56f, 0.12f), 0.35f * sstep(0.55f, 0.75f, a));
+        alb = mul(alb, 1 + 0.55f * (bl - 0.5f) * fade); n = bump(n, V(0.5f * (b - 0.5f), 0, 0.5f * (a - 0.5f)), 0.5f);
+    } else if (m == PM(P_LEAF) && which < 0) alb = mixv(V(0.10f, 0.40f, 0.05f), V(0.42f, 0.68f, 0.10f), clampf(p.y * 6.0f, 0, 1));
+    else if (m >= M_PAL && !cloud && !eye) alb = mul(alb, 0.88f + 0.24f * vnoise(mul(l, 7.0f)));
+    // one key light with a direction, cool fill, bounce, contact shadow
+    v3 L = LT.sunDir; float ndl = dot(n, L), sh = 1, ao = calcAO(p, n), ndv = clampf(-dot(n, rd), 0, 1);
+    if (ndl > -0.05f) sh = shadowHQ(add(p, mul(n, 0.022f)), L, 13.0f, 9.0f);
+    float key = sstep(cloud ? -0.25f : 0.0f, cloud ? 0.35f : (which < 0 ? 0.35f : 0.13f), ndl) * sh;
+    float form = 0.80f + 0.28f * sstep(0.25f, 0.95f, ndl);
+    if (which < 0) { v3 q = sub(p, V(0, 0, -0.3f)); float away = sstep(2.2f, 5.5f, len2(q.x, q.z)), gob = sstep(0.36f, 0.58f, fbm(V(p.x * 0.33f + 4.0f, 0, p.z * 0.33f))); key *= 1 - 0.6f * away * (1 - gob); }   // light pools round the actors
+    v3 keyC = mixv(V(1.40f, 1.10f, 0.70f), V(0.62f, 0.76f, 1.28f), night), fill = mixv(V(0.17f, 0.22f, 0.44f), V(0.10f, 0.13f, 0.36f), night);
+    v3 bc = scene == 18 ? V(0.13f, 0.19f, 0.04f) : mixv(V(0.22f, 0.24f, 0.30f), V(0.05f, 0.06f, 0.18f), night);
+    v3 amb = add(mul(fill, 0.72f + 0.38f * n.y), mul(bc, clampf(0.5f - 0.6f * n.y, 0, 1)));
+    if (eye) { amb = mul(add(amb, V(0.16f, 0.16f, 0.16f)), 1.25f); }
+    if (cloud) amb = add(amb, mul(fill, 0.55f));
+    v3 light = add(mul(keyC, key * form), mul(amb, 0.25f + 0.75f * ao));
+    if (m == M_SKIN && ndl > -0.25f) light = add(light, mul(V(0.30f, 0.06f, 0.02f), sstep(-0.25f, 0.02f, ndl) * sstep(0.20f, 0.02f, ndl) * sh));       // warm edge where light meets shadow on skin
+    v3 c = vmul(alb, light);
+    v3 hv = norm(sub(L, rd)); float nh = clampf(dot(n, hv), 0, 1);
+    if (m == M_GOLD || metal > 0.5f || (type == 21 && cloth && alb.z < 0.3f * alb.x && alb.y > 0.5f * alb.x)) {
+        v3 rf = sub(rd, mul(n, 2 * dot(rd, n))); float up = sstep(-0.25f, 0.55f, rf.y); if (m == M_GOLD || metal > 0.5f) c = vmul(c, mixv(V(0.62f, 0.45f, 0.32f), V(1.18f, 1.12f, 1.0f), up)); c = add(c, mul(V(1.4f, 1.2f, 0.7f), (m == M_GOLD ? 0.9f : 0.12f) * sstep(0.93f, 0.97f, nh) * sh)); }
+    if (m == M_SKIN || m == M_GEM || m == PM(P_RED)) c = add(c, mul(keyC, 0.16f * sstep(0.955f, 0.985f, nh) * sh));
+    if (m == PM(P_WHITE) && type == 21) c = add(c, mul(keyC, 0.2f * sstep(0.97f, 0.985f, nh)));
+    // rim from behind, on the side away from the key
+    float sd = dot(L, R_rt) > 0 ? -1.0f : 1.0f; v3 RL = norm(add(add(mul(R_rt, 0.75f * sd), mul(R_up, 0.45f)), mul(R_fw, 0.8f)));
+    if (which >= 0 && !cloud) { float r = sstep(0.52f, 0.70f, 1 - ndv) * sstep(0.10f, 0.45f, dot(n, RL)) * (0.35f + 0.65f * ao); c = add(c, vmul(add(mul(alb, 0.7f), V(0.16f, 0.16f, 0.16f)), mul(mixv(V(0.75f, 1.05f, 1.45f), V(0.6f, 0.8f, 1.6f), night), r))); }
+    c = add(c, emis); *glow = mul(emis, 0.35f); if (m == M_GOLD) *glow = add(*glow, mul(c, 0.05f * key));
+    (void)relief; return c;
+}
 static v3 shadePoint0(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
     v3 n = calcNormal(p, fmaxf(0.0008f, pixScale * 0.6f));
     v3 alb, emis; float rough, metal, sheen;
@@ -2354,6 +2437,7 @@ static v3 shadePoint0(v3 p, v3 rd, int m, int which, v3 *glow, float pixScale) {
     if (m >= M_PAL && PALE[m - M_PAL]) { float ndv0 = clampf(-dot(n, rd), 0, 1); v3 e = mul(mixv(V(1.0f, 0.3f, 0.02f), V(1.0f, 0.85f, 0.35f), powf(ndv0, 0.6f)), 1.6f); *glow = mul(e, 0.18f); return e; }
     if (m == M_FLAME) { v3 lp = which >= 0 ? toLocal(&objs[which], p) : p; float k = clampf((lp.y - 0.1f) / 0.2f, 0, 1);
         v3 fc = mixv(V(3.0f, 1.6f, 0.5f), V(1.6f, 0.35f, 0.05f), k); *glow = mul(fc, 0.6f); return fc; }
+    if (HQ && (scene == 10 || scene == 12 || scene == 18)) return shadeHQ(p, rd, m, which, n, alb, metal, emis, glow, pixScale);
 #ifdef NOAO
     float ao = 1.0f;
 #else
@@ -2511,17 +2595,34 @@ static void renderPixel(v3 ro, v3 rd, float pixAng, v3 *outC, v3 *outG, float *o
         float hal = expf(-d2 * d2 / (LT.pl[i].rad * LT.pl[i].rad + 0.02f)) * 0.08f;
         glow = add(glow, mul(LT.pl[i].col, hal));
     }
+    if (HQ && scene == 18 && hitS && (m == PM(P_LEAF) || m == PM(P_WHITE) || m == PM(P_PINK) || m == PM(P_YELLOW)) && w < 0 && ro.y + rd.y * t < 0.4f) { float tg = rd.y < -1e-3f ? -ro.y / rd.y : 1e4f; t = fmaxf(t, fminf(tg, t * 3.0f)); }   // grass blades take the ground's depth: no ink line on them
     *outC = col; *outG = glow; *outD = t;
 }
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
-static v3 R_ro, R_fw, R_rt, R_up; static float R_th, R_aspect, R_pix; static int R_W, R_H;
+static float R_th, R_aspect, R_pix; static int R_W, R_H;
 static uint8_t *R_buf, *R_gbuf, *R_dbuf;
-static void renderRow(int y) {
+static void onePixel(int x, int y);
+// high quality: draw every 2nd pixel, then draw the other three only where something changes (edges, detail); flat areas are blended
+static void hqFill(int y) {
+    int W = R_W, H = R_H; size_t A = (size_t)y * W;
+    for (int x = 0; x < W; x += 2) {
+        int x2 = x + 2 < W ? 2 : 0; size_t dn = y + 2 < H ? (size_t)2 * W : 0, c[4] = { A + x, A + x + x2, A + dn + x, A + dn + x + x2 }; int diff = 0;
+        for (int k = 0; k < 3 && !diff; k++) { int lo = 255, hi = 0; for (int i = 0; i < 4; i++) { int v = R_buf[c[i] * 3 + k]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > 9) diff = 1; }
+        if (!diff) { int lo = 255, hi = 0; for (int i = 0; i < 4; i++) { int v = R_dbuf[c[i]]; if (v < lo) lo = v; if (v > hi) hi = v; } if (hi - lo > 2) diff = 1; }
+        if (diff) { onePixel(x + 1, y); onePixel(x, y + 1); onePixel(x + 1, y + 1); continue; }
+        size_t a = c[0] + 1, b = c[0] + W, e = b + 1;
+        for (int k = 0; k < 3; k++) { uint8_t *p[2] = { R_buf, R_gbuf }; for (int q = 0; q < 2; q++) { uint8_t *B = p[q]; int v0 = B[c[0]*3+k], v1 = B[c[1]*3+k], v2 = B[c[2]*3+k], v3_ = B[c[3]*3+k];
+            B[a*3+k] = (v0 + v1 + 1) / 2; B[b*3+k] = (v0 + v2 + 1) / 2; B[e*3+k] = (v0 + v1 + v2 + v3_ + 2) / 4; } }
+        R_dbuf[a] = (R_dbuf[c[0]] + R_dbuf[c[1]]) / 2; R_dbuf[b] = (R_dbuf[c[0]] + R_dbuf[c[2]]) / 2; R_dbuf[e] = (R_dbuf[c[0]] + R_dbuf[c[3]]) / 2;
+    }
+}
+static void renderRow(int y) { for (int x = 0; x < R_W; x++) onePixel(x, y); }
+static void onePixel(int x, int y) {
     int W = R_W, H = R_H; float th = R_th, aspect = R_aspect;
-    for (int x = 0; x < W; x++) {
+    {
         float u = (2 * (x + 0.5f) / W - 1) * aspect * th, v = (1 - 2 * (y + 0.5f) / H) * th;
         v3 rd = norm(add(R_fw, add(mul(R_rt, u), mul(R_up, v))));
         v3 c, g; float d;
@@ -2546,6 +2647,13 @@ static void renderAll(void) {
 }
 #else
 static void renderAll(void) {
+    if (HQ && R_W % 2 == 0 && R_H % 2 == 0) {
+        #pragma omp parallel for schedule(dynamic, 4)
+        for (int y = 0; y < R_H; y += 2) for (int x = 0; x < R_W; x += 2) onePixel(x, y);
+        #pragma omp parallel for schedule(dynamic, 4)
+        for (int y = 0; y < R_H; y += 2) hqFill(y);
+        return;
+    }
     #pragma omp parallel for schedule(dynamic, 2)
     for (int y = 0; y < R_H; y++) renderRow(y);
 }
@@ -2555,7 +2663,7 @@ int main(void) {
 #ifdef _WIN32
     _setmode(_fileno(stdout), _O_BINARY);
 #endif
-    initDogs(); initChars(); initPal();
+    initDogs(); initChars(); initPal(); { const char *e = getenv("HQ"); HQ = e && e[0] == '1'; }
     static char line[16384];
     uint8_t *buf = NULL, *gbuf = NULL, *dbuf = NULL; int bw = 0, bh = 0;
     while (fgets(line, sizeof line, stdin)) {

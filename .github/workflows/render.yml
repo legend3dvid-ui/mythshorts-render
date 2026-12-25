@@ -7,17 +7,18 @@ on:
     inputs:
       project: { description: "Folder inside videos/ to render", required: true }
       fps: { description: "Frames per second", default: "60" }
+      shots: { description: "Only these shots, e.g. 0,1 (empty = whole video)", default: "" }
 jobs:
   plan:
     runs-on: ubuntu-latest
     outputs: { shots: "${{ steps.n.outputs.shots }}" }
     steps:
       - uses: actions/checkout@v4
-      - run: pip install -q numpy
+      - run: pip install -q numpy opencv-python-headless pillow
       - id: n
         run: |
-          N=$(python3 -c "import sys; sys.path.insert(0,'videos/${{ inputs.project }}'); sys.path.insert(0,'engine'); import story_eat as s; print(len(s.SHOTS))")
-          echo "shots=$(python3 -c "print(list(range($N)))")" >> $GITHUB_OUTPUT
+          python3 engine/make5.py pieces "${{ inputs.shots }}" --fps ${{ inputs.fps }} --proj "videos/${{ inputs.project }}" | tail -1 > p.txt
+          cat p.txt; echo "shots=$(cat p.txt)" >> $GITHUB_OUTPUT
   shot:
     needs: plan
     runs-on: ubuntu-latest
@@ -26,9 +27,9 @@ jobs:
       - uses: actions/checkout@v4
       - run: bash engine/get_ffmpeg.sh && pip install -q numpy opencv-python-headless pillow
       - run: gcc -O3 -march=native -ffast-math -fopenmp engine/render5.c -o engine/render5 -lm
-      - run: python3 -u engine/make5.py shots ${{ matrix.shot }} ${{ matrix.shot }} --fps ${{ inputs.fps }} --proj "videos/${{ inputs.project }}"
+      - run: python3 -u engine/make5.py piece "${{ matrix.shot }}" --fps ${{ inputs.fps }} --proj "videos/${{ inputs.project }}"
       - uses: actions/upload-artifact@v4
-        with: { name: "shot-${{ matrix.shot }}", path: "videos/${{ inputs.project }}/renders/shot_*.mp4" }
+        with: { name: "piece-${{ strategy.job-index }}", path: "videos/${{ inputs.project }}/renders/piece_*.mp4" }
   final:
     needs: shot
     runs-on: ubuntu-latest
@@ -41,7 +42,7 @@ jobs:
       - run: |
           cd engine
           python3 make5.py thumb --proj "../videos/${{ inputs.project }}"
-          python3 make5.py final --proj "../videos/${{ inputs.project }}"
+          python3 make5.py final --fps ${{ inputs.fps }} --proj "../videos/${{ inputs.project }}" ${{ inputs.shots != '' && '--partial' || '' }}
       - name: Save the finished video into the repo (if under 95 MB)
         run: |
           P="videos/${{ inputs.project }}"

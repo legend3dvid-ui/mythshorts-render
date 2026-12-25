@@ -21,6 +21,10 @@ import story_eat as story
 from kit5 import project, clamp, ease, eo
 args.extend(['--proj', _P])
 W = opt('--w', 1080); H = opt('--h', 1920); FPS = opt('--fps', 60)
+SS = opt('--ss', 2) if (getattr(story, 'HQ', False) or os.environ.get('HQ') == '1') else 1      # extra resolution that is shrunk away: smooth edges
+HQ = SS >= 1 and (getattr(story, 'HQ', False) or os.environ.get('HQ') == '1')
+if HQ: os.environ['HQ'] = '1'
+RW, RH = W * SS, H * SS
 PROJ = opt('--proj', HERE)
 RENDERER = opt('--renderer', os.path.join(HERE, 'render5.exe' if os.name == 'nt' else 'render5'))
 FONTS = os.path.join(HERE, 'fonts')
@@ -313,7 +317,31 @@ def cast_look(rgb, gl, depth, near):
     m = cv2.GaussianBlur(np.maximum(a, b), (0, 0), .7 * r)[..., None]
     return ((img * (1 - m) + m * np.array([.16, .05, .09], np.float32)) * 255).astype(np.uint8)
 
+def hq_look(rgb, gl, depth, near):
+    """runs at SS times the output size, then shrinks: smooth edges, smooth ink line, soft background, bloom"""
+    h, w = rgb.shape[:2]; r = w / 1080.0
+    img = rgb.astype(np.float32) / 255
+    d = cv2.GaussianBlur(depth.astype(np.float32), (0, 0), .7 * r)
+    nv = math.log(1 + near) / math.log(61) * 255
+    far = cv2.GaussianBlur(np.clip((d - nv - 6) / 40, 0, 1), (0, 0), 1.5 * r)[..., None]          # lens blur grows behind the actors
+    small = cv2.resize(img, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+    img = img * (1 - far) + cv2.resize(cv2.GaussianBlur(small, (0, 0), 1.6 * r), (w, h), interpolation=cv2.INTER_LINEAR) * far
+    e = cv2.magnitude(cv2.Sobel(d, cv2.CV_32F, 1, 0), cv2.Sobel(d, cv2.CV_32F, 0, 1)) * r
+    ed = np.clip((e - 12) / 10, 0, 1); k = max(2, int(round(3.2 * r))); K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
+    dn = cv2.erode(d, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))      # an edge belongs to the nearer thing
+    m = np.maximum(cv2.dilate(ed * np.clip((nv + 4 - dn) / 8, 0, 1), K) * .92, ed * (dn < nv + 30) * .35)
+    m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .8 * r)[..., None]
+    img = img * (1 - m) + m * np.array([.13, .05, .08], np.float32)
+    img = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
+    b = cv2.resize(np.clip(img - .82, 0, 1), (W // 4, H // 4), interpolation=cv2.INTER_AREA) + .35 * cv2.resize(gl, (W // 4, H // 4), interpolation=cv2.INTER_AREA).astype(np.float32) / 255
+    img = img + .30 * cv2.resize(cv2.GaussianBlur(b, (0, 0), W / 90), (W, H), interpolation=cv2.INTER_LINEAR)
+    g = img.mean(2, keepdims=True); img = np.clip(g + (img - g) * 1.28, 0, 1) ** 1.22
+    img = np.clip(img + .22 * (img - .45) * (1 - np.abs(2 * img - 1)), 0, 1)                      # gentle contrast curve
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32); v = 1 - .26 * np.clip(np.hypot((xx - W / 2) / W, (yy - H * .46) / H * 1.15) - .32, 0, 1) / .45
+    return (img * v[..., None] * 255).clip(0, 255).astype(np.uint8)
+
 def grade(rgb, gl, depth=None, near=7.0):
+    if HQ: return hq_look(rgb, gl, depth, near)
     global LUT
     if getattr(story, 'CAST_LOOK', False) and depth is not None: return cast_look(rgb, gl, depth, near)
     if LUT is None:
@@ -345,7 +373,7 @@ def specs_for(times):
         u = (T - sh.t0) / (sh.t1 - sh.t0)
         d = shake(sh.fn(T, u), T)
         from kit5 import frame
-        line = frame(W, H, d['cam'], d['tgt'], d['fov'], d['scene'], T, d['sp'], d['objs'])
+        line = frame(RW, RH, d['cam'], d['tgt'], d['fov'], d['scene'], T, d['sp'], d['objs'])
         out.append((T, si, sh, u, d, line))
     return out
 
@@ -356,16 +384,16 @@ def run_renderer(lines, on_frame):
         for l in lines: p.stdin.write((l + '\n').encode())
         p.stdin.close()
     th = threading.Thread(target=feed, daemon=True); th.start()
-    fs = W * H * 7
+    fs = RW * RH * 7
     for i in range(len(lines)):
         buf = bytearray()
         while len(buf) < fs:
             chunk = p.stdout.read(fs - len(buf))
             if not chunk: raise RuntimeError('renderer stopped early')
             buf += chunk
-        rgb = np.frombuffer(bytes(buf[:W * H * 3]), np.uint8).reshape(H, W, 3)[:, :, ::-1]
-        gl = np.frombuffer(bytes(buf[W * H * 3:W * H * 6]), np.uint8).reshape(H, W, 3)[:, :, ::-1]
-        dep = np.frombuffer(bytes(buf[W * H * 6:W * H * 7]), np.uint8).reshape(H, W)
+        rgb = np.frombuffer(bytes(buf[:RW * RH * 3]), np.uint8).reshape(RH, RW, 3)[:, :, ::-1]
+        gl = np.frombuffer(bytes(buf[RW * RH * 3:RW * RH * 6]), np.uint8).reshape(RH, RW, 3)[:, :, ::-1]
+        dep = np.frombuffer(bytes(buf[RW * RH * 6:RW * RH * 7]), np.uint8).reshape(RH, RW)
         on_frame(i, np.ascontiguousarray(rgb), np.ascontiguousarray(gl), dep)
     p.wait()
 
@@ -382,12 +410,17 @@ def frame_times(si):
     k0 = int(math.ceil(sh.t0 * FPS - 1e-6)); k1 = int(math.ceil(sh.t1 * FPS - 1e-6))
     return [k / FPS for k in range(k0, k1)]
 
-def render_shot(si):
-    times = frame_times(si)
+PIECE = 40       # frames per piece: every GitHub job stays far below the 6 hour limit
+def pieces(shots=None):
+    return [(si, a) for si in (shots if shots is not None else range(len(story.SHOTS))) for a in range(0, len(frame_times(si)), PIECE)]
+
+def render_shot(si, a=None):
+    times = frame_times(si); name = f'shot_{si:02d}'
+    if a is not None: times = times[a:a + PIECE]; name = f'piece_{si:02d}_{a:04d}'
     specs = specs_for(times)
-    out = os.path.join(OUTDIR, f'shot_{si:02d}.mp4'); tmp = os.path.join(OUTDIR, f'shot_{si:02d}.part.mp4')
+    out = os.path.join(OUTDIR, name + '.mp4'); tmp = os.path.join(OUTDIR, name + '.part.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                           '-c:v', 'libx264', '-preset', 'medium', '-crf', '19', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
+                           '-c:v', 'libx264', '-preset', 'slow' if HQ else 'medium', '-crf', '14' if HQ else '19', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
     t0 = time.time()
     def cb(i, rgb, gl, dep=None):
         T, s_i, sh, u, d, _ = specs[i]
@@ -401,7 +434,10 @@ def render_shot(si):
 def final():
     lst = os.path.join(OUTDIR, 'list.txt')
     with open(lst, 'w') as f:
-        for si in range(len(story.SHOTS)): f.write(f"file 'shot_{si:02d}.mp4'\n")
+        got = sorted(x for x in os.listdir(OUTDIR) if x.startswith('piece_') and x.endswith('.mp4'))
+        want = [f'piece_{si:02d}_{a:04d}.mp4' for si, a in pieces()]
+        if got and '--partial' not in sys.argv and got != want: raise SystemExit(f'missing pieces: {sorted(set(want) - set(got))}')
+        for x in got or [f'shot_{si:02d}.mp4' for si in range(len(story.SHOTS))]: f.write(f"file '{x}'\n")
     vid = os.path.join(OUTDIR, 'video_only.mp4')
     subprocess.run(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'concat', '-safe', '0', '-i', lst, '-c', 'copy', vid], check=True)
     mix = os.path.join(PROJ, 'mix.wav')
@@ -450,6 +486,11 @@ if __name__ == '__main__':
     elif cmd == 'shots':
         a, b = int(args[1]), int(args[2])
         for si in range(a, b + 1): render_shot(si)
+    elif cmd == 'pieces':                      # list the pieces, optionally only for some shots: pieces 0,1
+        sel = [int(x) for x in args[1].split(',')] if len(args) > 1 and args[1] else None
+        import json; print(json.dumps([f'{si}:{a}' for si, a in pieces(sel)]))
+    elif cmd == 'piece':
+        si, a = args[1].split(':'); render_shot(int(si), int(a))
     elif cmd == 'all':
         t0 = time.time()
         for si in range(len(story.SHOTS)):

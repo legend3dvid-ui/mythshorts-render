@@ -1,0 +1,44 @@
+[
+ {
+  "id": "01_hook",
+  "start": 0.0,
+  "end": 3.776,
+  "text": "YOU just got home... and everyone you know is dead."
+ },
+ {
+  "id": "02_wait",
+  "start": 5.026,
+  "end": 10.402,
+  "text": "You only went to ask a god who your daughter should marry. But he was listening to a song. So you waited."
+ },
+ {
+  "id": "03_laugh",
+  "start": 10.902,
+  "end": 14.955,
+  "text": "The song ends. You read him your list of husbands... and he starts laughing."
+ },
+ {
+  "id": "04_dead",
+  "start": 15.955,
+  "end": 20.265,
+  "text": "They are all dead. That one song took a hundred million years."
+ },
+ {
+  "id": "05_shrunk",
+  "start": 21.015,
+  "end": 23.425,
+  "text": "So you go home... and people have shrunk."
+ },
+ {
+  "id": "06_giant",
+  "start": 24.525,
+  "end": 30.947,
+  "text": "Now your daughter is a giant. So her new husband takes his plough... and pulls her down to his size."
+ },
+ {
+  "id": "07_name",
+  "start": 32.747,
+  "end": 35.648,
+  "text": "This is the story of King Kuh-kood-mee."
+ }
+]

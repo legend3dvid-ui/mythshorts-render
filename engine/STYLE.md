@@ -42,3 +42,11 @@
 - First line is "YOU are / YOU just...", and something is already going wrong on frame one. Keep "you" to the end.
 - How you got here -> it gets worse -> how it ends -> last line: "This is the story of <name>." The name is never said earlier. No call to action after it.
 - `stage.py` holds shared poses, skies and heaven; add new poses there.
+
+## High quality look (Dec 2026, use for every new story: `HQ = True` in story_eat.py)
+- Light: ONE warm key light from the side (meadow sun e.g. -7, 6.2, 2.2), weak cool blue fill, rim light behind. Never a sun behind the camera: it flattens faces.
+- Faces must have a light side and a shadow side. Characters stand out from a softer, bluer background.
+- Camera: low and slightly to one side; something near the lens, the actor above it, the place behind. Keep actors at different depths, not in a row.
+- Payoff shots cut to a new angle on the action, with the funny object big in front and the reaction visible behind it.
+- Before any full render: look at every shot at full 1080x1920 size, close up, not only on small contact sheets.
+- render.yml cuts shots into 40-frame pieces; `shots` input renders only some shots.
