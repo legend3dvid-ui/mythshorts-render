@@ -78,6 +78,6 @@ class Rig:
 def actor(name, q, pos, yaw=0, s=1, pitch=0, **face):
     """face: eyes mouth turn brow tilt nocrown squash sash(x,y) gaze(x,y)"""
     q = list(q); q[5] = 1; q[29] = -1; q[64] = face.pop('roll3', 0.0)
-    idx = dict(eyes=5, mouth=6, turn=10, brow=11, tilt=15, nocrown=19, squash=22, sx=28, sy=29, gx=30, gy=31)
+    idx = dict(eyes=5, mouth=6, turn=10, brow=11, tilt=15, nocrown=19, squash=22, sx=28, sy=29, gx=30, gy=31, hair=12, nails=13, graze=17, hat=18)
     for k, v in face.items(): q[idx[k]] = v
     return _o(21, pos, yaw, pitch, s, CHAR[name], q)

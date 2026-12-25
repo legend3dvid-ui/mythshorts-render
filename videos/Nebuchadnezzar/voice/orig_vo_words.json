@@ -1,0 +1,670 @@
+[
+ {
+  "start": 0.0,
+  "end": 3.26,
+  "text": "You are the richest king on earth and you're eating grass.",
+  "words": [
+   {
+    "start": 0.0,
+    "end": 0.28,
+    "word": " You",
+    "prob": 0.642
+   },
+   {
+    "start": 0.28,
+    "end": 0.56,
+    "word": " are",
+    "prob": 0.993
+   },
+   {
+    "start": 0.56,
+    "end": 0.7,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 0.7,
+    "end": 1.06,
+    "word": " richest",
+    "prob": 0.993
+   },
+   {
+    "start": 1.06,
+    "end": 1.34,
+    "word": " king",
+    "prob": 0.647
+   },
+   {
+    "start": 1.34,
+    "end": 1.56,
+    "word": " on",
+    "prob": 0.999
+   },
+   {
+    "start": 1.56,
+    "end": 1.74,
+    "word": " earth",
+    "prob": 0.811
+   },
+   {
+    "start": 1.74,
+    "end": 2.24,
+    "word": " and",
+    "prob": 0.702
+   },
+   {
+    "start": 2.24,
+    "end": 2.48,
+    "word": " you're",
+    "prob": 0.944
+   },
+   {
+    "start": 2.48,
+    "end": 2.78,
+    "word": " eating",
+    "prob": 0.998
+   },
+   {
+    "start": 2.78,
+    "end": 3.26,
+    "word": " grass.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 3.68,
+  "end": 5.62,
+  "text": "A year ago, you had a dream.",
+  "words": [
+   {
+    "start": 3.68,
+    "end": 3.82,
+    "word": " A",
+    "prob": 0.991
+   },
+   {
+    "start": 3.82,
+    "end": 4.02,
+    "word": " year",
+    "prob": 0.999
+   },
+   {
+    "start": 4.02,
+    "end": 4.44,
+    "word": " ago,",
+    "prob": 0.999
+   },
+   {
+    "start": 4.76,
+    "end": 4.98,
+    "word": " you",
+    "prob": 0.994
+   },
+   {
+    "start": 4.98,
+    "end": 5.18,
+    "word": " had",
+    "prob": 0.999
+   },
+   {
+    "start": 5.18,
+    "end": 5.32,
+    "word": " a",
+    "prob": 0.998
+   },
+   {
+    "start": 5.32,
+    "end": 5.62,
+    "word": " dream.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 6.28,
+  "end": 8.86,
+  "text": "A wise man warned you, change your ways",
+  "words": [
+   {
+    "start": 6.28,
+    "end": 6.48,
+    "word": " A",
+    "prob": 0.986
+   },
+   {
+    "start": 6.48,
+    "end": 6.76,
+    "word": " wise",
+    "prob": 0.993
+   },
+   {
+    "start": 6.76,
+    "end": 7.06,
+    "word": " man",
+    "prob": 0.997
+   },
+   {
+    "start": 7.06,
+    "end": 7.36,
+    "word": " warned",
+    "prob": 0.993
+   },
+   {
+    "start": 7.36,
+    "end": 7.76,
+    "word": " you,",
+    "prob": 0.986
+   },
+   {
+    "start": 7.98,
+    "end": 8.34,
+    "word": " change",
+    "prob": 0.698
+   },
+   {
+    "start": 8.34,
+    "end": 8.56,
+    "word": " your",
+    "prob": 0.995
+   },
+   {
+    "start": 8.56,
+    "end": 8.86,
+    "word": " ways",
+    "prob": 0.997
+   }
+  ]
+ },
+ {
+  "start": 8.86,
+  "end": 10.42,
+  "text": "or you'll live like a cow.",
+  "words": [
+   {
+    "start": 8.86,
+    "end": 9.34,
+    "word": " or",
+    "prob": 0.699
+   },
+   {
+    "start": 9.34,
+    "end": 9.56,
+    "word": " you'll",
+    "prob": 0.984
+   },
+   {
+    "start": 9.56,
+    "end": 9.74,
+    "word": " live",
+    "prob": 0.999
+   },
+   {
+    "start": 9.74,
+    "end": 9.98,
+    "word": " like",
+    "prob": 0.998
+   },
+   {
+    "start": 9.98,
+    "end": 10.16,
+    "word": " a",
+    "prob": 0.999
+   },
+   {
+    "start": 10.16,
+    "end": 10.42,
+    "word": " cow.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 10.74,
+  "end": 11.24,
+  "text": "You forgot.",
+  "words": [
+   {
+    "start": 10.74,
+    "end": 10.92,
+    "word": " You",
+    "prob": 0.994
+   },
+   {
+    "start": 10.92,
+    "end": 11.24,
+    "word": " forgot.",
+    "prob": 0.991
+   }
+  ]
+ },
+ {
+  "start": 11.8,
+  "end": 13.16,
+  "text": "You stood on your roof and said,",
+  "words": [
+   {
+    "start": 11.8,
+    "end": 12.0,
+    "word": " You",
+    "prob": 0.994
+   },
+   {
+    "start": 12.0,
+    "end": 12.24,
+    "word": " stood",
+    "prob": 0.999
+   },
+   {
+    "start": 12.24,
+    "end": 12.38,
+    "word": " on",
+    "prob": 0.999
+   },
+   {
+    "start": 12.38,
+    "end": 12.52,
+    "word": " your",
+    "prob": 0.999
+   },
+   {
+    "start": 12.52,
+    "end": 12.76,
+    "word": " roof",
+    "prob": 0.999
+   },
+   {
+    "start": 12.76,
+    "end": 12.92,
+    "word": " and",
+    "prob": 0.998
+   },
+   {
+    "start": 12.92,
+    "end": 13.16,
+    "word": " said,",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 13.42,
+  "end": 14.98,
+  "text": "look at this great city I built.",
+  "words": [
+   {
+    "start": 13.42,
+    "end": 13.64,
+    "word": " look",
+    "prob": 0.844
+   },
+   {
+    "start": 13.64,
+    "end": 13.76,
+    "word": " at",
+    "prob": 0.986
+   },
+   {
+    "start": 13.76,
+    "end": 13.98,
+    "word": " this",
+    "prob": 0.999
+   },
+   {
+    "start": 13.98,
+    "end": 14.22,
+    "word": " great",
+    "prob": 0.997
+   },
+   {
+    "start": 14.22,
+    "end": 14.52,
+    "word": " city",
+    "prob": 0.993
+   },
+   {
+    "start": 14.52,
+    "end": 14.76,
+    "word": " I",
+    "prob": 0.905
+   },
+   {
+    "start": 14.76,
+    "end": 14.98,
+    "word": " built.",
+    "prob": 0.991
+   }
+  ]
+ },
+ {
+  "start": 15.34,
+  "end": 16.78,
+  "text": "You didn't even finish the sentence.",
+  "words": [
+   {
+    "start": 15.34,
+    "end": 15.44,
+    "word": " You",
+    "prob": 0.997
+   },
+   {
+    "start": 15.44,
+    "end": 15.64,
+    "word": " didn't",
+    "prob": 1.0
+   },
+   {
+    "start": 15.64,
+    "end": 15.88,
+    "word": " even",
+    "prob": 1.0
+   },
+   {
+    "start": 15.88,
+    "end": 16.18,
+    "word": " finish",
+    "prob": 0.99
+   },
+   {
+    "start": 16.18,
+    "end": 16.38,
+    "word": " the",
+    "prob": 0.998
+   },
+   {
+    "start": 16.38,
+    "end": 16.78,
+    "word": " sentence.",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 17.22,
+  "end": 18.38,
+  "text": "Your hair grew like feathers.",
+  "words": [
+   {
+    "start": 17.22,
+    "end": 17.34,
+    "word": " Your",
+    "prob": 0.987
+   },
+   {
+    "start": 17.34,
+    "end": 17.62,
+    "word": " hair",
+    "prob": 0.998
+   },
+   {
+    "start": 17.62,
+    "end": 17.78,
+    "word": " grew",
+    "prob": 0.998
+   },
+   {
+    "start": 17.78,
+    "end": 17.98,
+    "word": " like",
+    "prob": 0.996
+   },
+   {
+    "start": 17.98,
+    "end": 18.38,
+    "word": " feathers.",
+    "prob": 0.999
+   }
+  ]
+ },
+ {
+  "start": 18.8,
+  "end": 19.98,
+  "text": "Your nails grew like claws.",
+  "words": [
+   {
+    "start": 18.8,
+    "end": 18.86,
+    "word": " Your",
+    "prob": 0.994
+   },
+   {
+    "start": 18.86,
+    "end": 19.18,
+    "word": " nails",
+    "prob": 0.999
+   },
+   {
+    "start": 19.18,
+    "end": 19.4,
+    "word": " grew",
+    "prob": 0.993
+   },
+   {
+    "start": 19.4,
+    "end": 19.62,
+    "word": " like",
+    "prob": 0.997
+   },
+   {
+    "start": 19.62,
+    "end": 19.98,
+    "word": " claws.",
+    "prob": 0.648
+   }
+  ]
+ },
+ {
+  "start": 20.5,
+  "end": 22.5,
+  "text": "For seven years, your best friends were cows.",
+  "words": [
+   {
+    "start": 20.5,
+    "end": 20.62,
+    "word": " For",
+    "prob": 0.993
+   },
+   {
+    "start": 20.62,
+    "end": 20.92,
+    "word": " seven",
+    "prob": 0.988
+   },
+   {
+    "start": 20.92,
+    "end": 21.24,
+    "word": " years,",
+    "prob": 0.999
+   },
+   {
+    "start": 21.24,
+    "end": 21.42,
+    "word": " your",
+    "prob": 0.985
+   },
+   {
+    "start": 21.42,
+    "end": 21.66,
+    "word": " best",
+    "prob": 0.999
+   },
+   {
+    "start": 21.66,
+    "end": 21.92,
+    "word": " friends",
+    "prob": 0.999
+   },
+   {
+    "start": 21.92,
+    "end": 22.16,
+    "word": " were",
+    "prob": 0.991
+   },
+   {
+    "start": 22.16,
+    "end": 22.5,
+    "word": " cows.",
+    "prob": 0.998
+   }
+  ]
+ },
+ {
+  "start": 23.02,
+  "end": 25.72,
+  "text": "Then you looked up at the sky and your mind came back.",
+  "words": [
+   {
+    "start": 23.02,
+    "end": 23.14,
+    "word": " Then",
+    "prob": 0.998
+   },
+   {
+    "start": 23.14,
+    "end": 23.3,
+    "word": " you",
+    "prob": 0.995
+   },
+   {
+    "start": 23.3,
+    "end": 23.5,
+    "word": " looked",
+    "prob": 0.998
+   },
+   {
+    "start": 23.5,
+    "end": 23.7,
+    "word": " up",
+    "prob": 0.999
+   },
+   {
+    "start": 23.7,
+    "end": 23.82,
+    "word": " at",
+    "prob": 0.999
+   },
+   {
+    "start": 23.82,
+    "end": 23.94,
+    "word": " the",
+    "prob": 1.0
+   },
+   {
+    "start": 23.94,
+    "end": 24.28,
+    "word": " sky",
+    "prob": 0.999
+   },
+   {
+    "start": 24.28,
+    "end": 24.72,
+    "word": " and",
+    "prob": 0.968
+   },
+   {
+    "start": 24.72,
+    "end": 24.86,
+    "word": " your",
+    "prob": 0.996
+   },
+   {
+    "start": 24.86,
+    "end": 25.12,
+    "word": " mind",
+    "prob": 0.999
+   },
+   {
+    "start": 25.12,
+    "end": 25.38,
+    "word": " came",
+    "prob": 0.999
+   },
+   {
+    "start": 25.38,
+    "end": 25.72,
+    "word": " back.",
+    "prob": 1.0
+   }
+  ]
+ },
+ {
+  "start": 26.08,
+  "end": 26.9,
+  "text": "So did your crown.",
+  "words": [
+   {
+    "start": 26.08,
+    "end": 26.2,
+    "word": " So",
+    "prob": 0.999
+   },
+   {
+    "start": 26.2,
+    "end": 26.4,
+    "word": " did",
+    "prob": 0.989
+   },
+   {
+    "start": 26.4,
+    "end": 26.6,
+    "word": " your",
+    "prob": 0.991
+   },
+   {
+    "start": 26.6,
+    "end": 26.9,
+    "word": " crown.",
+    "prob": 0.992
+   }
+  ]
+ },
+ {
+  "start": 26.9,
+  "end": 30.06,
+  "text": "This is the story of King Nebuchadnezzar.",
+  "words": [
+   {
+    "start": 26.9,
+    "end": 27.54,
+    "word": " This",
+    "prob": 0.755
+   },
+   {
+    "start": 27.54,
+    "end": 27.84,
+    "word": " is",
+    "prob": 0.978
+   },
+   {
+    "start": 27.84,
+    "end": 28.02,
+    "word": " the",
+    "prob": 0.994
+   },
+   {
+    "start": 28.02,
+    "end": 28.36,
+    "word": " story",
+    "prob": 0.983
+   },
+   {
+    "start": 28.36,
+    "end": 28.92,
+    "word": " of",
+    "prob": 0.995
+   },
+   {
+    "start": 28.92,
+    "end": 29.18,
+    "word": " King",
+    "prob": 0.869
+   },
+   {
+    "start": 29.18,
+    "end": 30.06,
+    "word": " Nebuchadnezzar.",
+    "prob": 0.996
+   }
+  ]
+ }
+]

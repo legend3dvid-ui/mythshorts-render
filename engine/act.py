@@ -20,7 +20,7 @@ def mirror(a):
     if 'chest' in a: b['chest'] = (-a['chest'][0], a['chest'][1])
     if 'twist' in a: b['twist'] = (-a['twist'][0],)
     return b
-FACE = dict(eyes=(1, 6, .7), mouth=(0, 7, .75), brow=(0, 6, .7), gx=(0, 7, .85), gy=(0, 7, .85), turn=(0, 4, .6), tilt=(0, 4, .6), sq=(0, 5, .4), sx=(0, 2.2, .3), sy=(-1, 2.0, .32))
+FACE = dict(eyes=(1, 6, .7), mouth=(0, 7, .75), brow=(0, 6, .7), gx=(0, 7, .85), gy=(0, 7, .85), turn=(0, 4, .6), tilt=(0, 4, .6), sq=(0, 5, .4), sx=(0, 2.2, .3), sy=(-1, 2.0, .32), hair=(0, 3.2, .45), nails=(0, 4, .45), graze=(0, 8, .9), hat=(0, 5, .45))
 def rot(yaw=0, pitch=0, roll=0):
     cy, sy, cx, sx, cz, sz = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch), math.cos(roll), math.sin(roll)
     return np.array([[cy, 0, sy], [0, 1, 0], [-sy, 0, cy]]) @ np.array([[1, 0, 0], [0, cx, -sx], [0, sx, cx]]) @ np.array([[cz, -sz, 0], [sz, cz, 0], [0, 0, 1]])

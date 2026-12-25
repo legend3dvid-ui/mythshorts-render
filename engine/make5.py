@@ -321,6 +321,13 @@ def hq_look(rgb, gl, depth, near):
     """runs at SS times the output size, then shrinks: smooth edges, smooth ink line, soft background, bloom"""
     h, w = rgb.shape[:2]; r = w / 1080.0
     img = rgb.astype(np.float32) / 255
+    fl = (gl[..., 0] == 1) & (gl[..., 1] == 0) & (gl[..., 2] == 0)                                  # grass and flowers take the depth of what is behind them
+    if fl.any():
+        depth = depth.copy(); depth[fl] = 0; kk = int(24 * r) | 1
+        for _ in range(12):
+            hole = fl & (depth == 0)
+            if not hole.any(): break
+            dl = cv2.dilate(depth, np.ones((kk, kk), np.uint8)); depth[hole] = dl[hole]
     d = cv2.GaussianBlur(depth.astype(np.float32), (0, 0), .7 * r)
     nv = math.log(1 + near) / math.log(61) * 255
     far = cv2.GaussianBlur(np.clip((d - nv - 6) / 40, 0, 1), (0, 0), 1.5 * r)[..., None]          # lens blur grows behind the actors
@@ -330,6 +337,8 @@ def hq_look(rgb, gl, depth, near):
     ed = np.clip((e - 12) / 10, 0, 1); k = max(2, int(round(3.2 * r))); K = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (k, k))
     dn = cv2.erode(d, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))      # an edge belongs to the nearer thing
     m = np.maximum(cv2.dilate(ed * np.clip((nv + 4 - dn) / 8, 0, 1), K) * .92, ed * (dn < nv + 30) * .35)
+    gr = fl | ((gl[..., 1] == 1) & (gl[..., 0] == 0) & (gl[..., 2] == 0))
+    if gr.any(): m = m * cv2.dilate((~gr).astype(np.uint8), np.ones((2 * k + 3, 2 * k + 3), np.uint8))          # ink only beside characters and things
     m = cv2.GaussianBlur(m.astype(np.float32), (0, 0), .8 * r)[..., None]
     img = img * (1 - m) + m * np.array([.13, .05, .08], np.float32)
     img = cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA)
@@ -420,7 +429,7 @@ def render_shot(si, a=None):
     specs = specs_for(times)
     out = os.path.join(OUTDIR, name + '.mp4'); tmp = os.path.join(OUTDIR, name + '.part.mp4')
     ff = subprocess.Popen(['ffmpeg', '-y', '-loglevel', 'error', '-f', 'rawvideo', '-pix_fmt', 'bgr24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-',
-                           '-c:v', 'libx264', '-preset', 'slow' if HQ else 'medium', '-crf', '14' if HQ else '19', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
+                           '-c:v', 'libx264', '-preset', 'slow' if HQ else 'medium', '-crf', '16' if HQ else '19', '-pix_fmt', 'yuv420p', tmp], stdin=subprocess.PIPE)
     t0 = time.time()
     def cb(i, rgb, gl, dep=None):
         T, s_i, sh, u, d, _ = specs[i]

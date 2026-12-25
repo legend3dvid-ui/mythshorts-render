@@ -436,7 +436,7 @@ static hit sdDog(v3 p, const dogStyle *s, const dogRig *r, const float *q) {
 // q: 0 R-shoulder pitch 1 R-elbow 2 L-shoulder 3 L-elbow 4 leg swing 5 eyes 6 mouth 7 lean 8 held (0 none 1 sword 2 staff 3 hammer 4 vajra)
 //    9 held angle 10 head turn 11 brow 12 R-abduct 13 L-abduct 14 kneel 15 head tilt down
 typedef struct { v3 skin, beard, hair, cloth, cloth2, boot; int hat; float beardLen; int robe; float bulk; } charStyle;
-static charStyle CS[56];
+static charStyle CS[64];
 static void initChars(void) {
     // 0 Llywelyn prince
     CS[0] = (charStyle){V(0.86f, 0.6f, 0.45f), V(0.32f, 0.18f, 0.07f), V(0.34f, 0.19f, 0.08f), V(0.08f, 0.28f, 0.1f), V(0.6f, 0.06f, 0.05f), V(0.25f, 0.15f, 0.08f), 1, 0.16f, 0, 1.0f};
@@ -476,6 +476,9 @@ static void initChars(void) {
     for (int i = 26; i < 40; i++) CS[i] = CS[0];
     for (int i = 40; i < 48; i++) CS[i] = CS[0];
     CS[40] = (charStyle){V(0.74f, 0.48f, 0.3f), V(0.06f, 0.04f, 0.04f), V(0.06f, 0.04f, 0.04f), V(0.85f, 0.08f, 0.12f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 5, 0.06f, 0, 1.15f}; // King Trishanku: red + gold, trousers so the kicking legs read
+    CS[52] = (charStyle){V(0.70f, 0.44f, 0.27f), V(0.035f, 0.025f, 0.035f), V(0.05f, 0.03f, 0.035f), V(0.02f, 0.20f, 0.85f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 5, 0.36f, 0, 1.15f};  // Nebuchadnezzar: lapis blue, long black curled beard
+    CS[53] = (charStyle){V(0.66f, 0.42f, 0.26f), V(0.62f, 0.60f, 0.58f), V(0.5f, 0.48f, 0.46f), V(0.90f, 0.86f, 0.76f), V(0.80f, 0.08f, 0.07f), V(0.45f, 0.25f, 0.12f), 6, 0.30f, 0, 1.0f};     // Daniel: cream robe, red hood
+    CS[54] = (charStyle){V(0.60f, 0.38f, 0.23f), V(0.05f, 0.03f, 0.03f), V(0.05f, 0.03f, 0.03f), V(1.0f, 0.42f, 0.04f), V(0.9f, 0.9f, 0.85f), V(0.45f, 0.25f, 0.12f), 15, 0.0f, 0, 1.05f};    // palace servant
     CS[46] = (charStyle){V(0.72f, 0.46f, 0.29f), V(0.30f, 0.27f, 0.30f), V(0.22f, 0.20f, 0.23f), V(0.42f, 0.07f, 0.62f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 5, 0.16f, 0, 1.15f};  // King Kakudmi: royal purple, greying beard
     CS[47] = (charStyle){V(0.80f, 0.52f, 0.34f), V(0.05f, 0.03f, 0.04f), V(0.05f, 0.03f, 0.04f), V(1.0f, 0.16f, 0.42f), V(1.0f, 0.72f, 0.08f), V(0.95f, 0.6f, 0.1f), 11, 0.0f, 0, 0.98f};    // Revati: pink, long hair, flowers
     CS[48] = (charStyle){V(0.95f, 0.50f, 0.30f), V(0.96f, 0.96f, 0.96f), V(0.96f, 0.96f, 0.96f), V(0.95f, 0.93f, 0.86f), V(1.0f, 0.42f, 0.04f), V(0.95f, 0.6f, 0.1f), 8, 0.42f, 0, 1.1f};    // Brahma: white beard, extra heads
@@ -554,6 +557,9 @@ static v3 fluidBody(v3 p, const float *q, const charStyle *c, hit *h) {
         float thumb = sdCap(p, add(D, mul(th, 0.055f)), add(add(D, mul(th, 0.15f)), mul(hd, 0.07f)), 0.034f);
         skin = smin(skin, smin(palm, thumb, 0.035f), 0.04f);
         U(h, sdSph(sub(p, D), 0.07f), M_GOLD);
+        if (q[13] > 0.03f) for (int k = -1; k <= 2; k++) {              // nails grown into claws (q13 = length)
+            float o = -0.03f * k + 0.015f, g = q[13]; v3 a = add(add(pc, mul(hd, 0.085f)), mul(th, o * 1.9f)), b = add(add(a, mul(hd, 0.13f * g)), mul(nm, 0.02f * g)), e = add(add(a, mul(hd, 0.23f * g)), mul(nm, 0.10f * g * s));
+            U(h, tube(p, a, b, e, 0.021f, 0.018f, 0.004f), PM(P_YELLOW)); }
     }
     U(h, cloth, M_CLOTH); U(h, skin, M_SKIN);
     { v3 w = add(A, mul(sub(B, A), 0.18f)); v3 wp = rotZ(sub(p, w), 0.25f * bx);
@@ -658,13 +664,14 @@ static hit sdCharacter(v3 p, const float *q, int id) {
             U(&h, sdCap(b, V(-0.06f, 0, 0), V(0.06f, 0, 0), 0.022f), M_HAIR);
         }
         float mo = q[6];
-        float bl = c->beardLen;
+        float bl = c->beardLen + (fl ? 0.30f * q[12] : 0);
         if (bl > 0.01f) {
             v3 bp = sub(hp, V(0, -0.2f - bl * 0.35f, 0.17f));
             float db = sdEll(bp, V(0.27f, 0.17f + bl * 0.45f, 0.18f));
             db = fmaxf(db, hp.y + 0.02f);
             db = fminf(db, sdEll(sub(V(fabsf(hp.x), hp.y, hp.z), V(0.1f, -0.08f, 0.31f)), V(0.09f, 0.03f, 0.03f)));
             if (mo > 0.02f) db = fmaxf(db, -sdEll(sub(hp, V(0, -0.17f, 0.31f)), V(0.08f, 0.02f + 0.08f * mo, 0.12f)));
+            if (id == 52 && !gShadow) db -= 0.012f * sinf(bp.x * 42.0f) * sinf(bp.y * 38.0f + 1.5f * sinf(bp.x * 21.0f)) * (1 - 0.7f * clampf(q[12], 0, 1));
             if (id == 2 && !gShadow) db -= 0.03f * vnoise(mul(hp, 18.0f));
             U(&h, db, M_BEARD);
         }
@@ -755,6 +762,19 @@ static hit sdCharacter(v3 p, const float *q, int id) {
             U(&h, sdEll(sub(hp, V(-0.12f, 0.07f, 0.32f)), V(0.085f, 0.09f, 0.03f)), PM(P_DARK));
             U(&h, sdTorus(rotX(sub(hp, V(0, 0.09f, 0.02f)), 0.25f), hr + 0.005f, 0.012f), PM(P_DARK));
         } else U(&h, dhair, M_HAIR);
+    }
+    if (fl && len(sub(hp, V(0, 0.1f, 0))) - 1.5f < h.d) {
+        if (q[12] > 0.03f) {                                            // hair like eagle feathers: overlapping rows round the back of the head and down the back
+            float g = q[12], a = atan2f(hp.x, -hp.z), rr = len2(hp.x, hp.z);
+            float base = fmaxf(sdSph(sub(hp, V(0, 0.04f, -0.05f)), hr + 0.05f), hp.z - 0.13f + 0.4f * fmaxf(hp.y - 0.2f, 0)); base = fminf(base, sdRoundCone(hp, V(0, 0, -0.14f), V(0, -0.75f * g, -0.30f), 0.27f, 0.16f)); U(&h, base, M_HAIR);
+            for (int r = 0; r < 5; r++) { float n = r & 1 ? 0.21f : 0.0f, k = clampf(roundf((a - n) / 0.42f), -4 - (r == 0), 4), aa = k * 0.42f + n, y0 = 0.36f - 0.21f * r * (0.55f + 0.45f * g), R = 0.26f + 0.07f * fminf(r, 2) + 0.02f * r;
+                for (int d = -1; d <= 1; d++) { float ak = aa + d * 0.42f; if (fabsf(ak) > (r < 2 ? 2.0f : 1.55f)) continue;
+                    v3 out = V(sinf(ak), 0, -cosf(ak)), root = V(R * out.x, y0, R * out.z - 0.04f), tip = V((R + 0.20f * g) * out.x, y0 - 0.34f * g, (R + 0.20f * g) * out.z - 0.05f), ax = norm(sub(tip, root)), L = sub(hp, root); float ln = len(sub(tip, root)), t = clampf(dot(L, ax) / ln, 0, 1);
+                    v3 sd = V(cosf(ak), 0, sinf(ak)), nn = cross(ax, sd); float w = 0.082f * sqrtf(fmaxf(0.02f, sinf(3.1416f * powf(t, 0.7f)))) * fminf(1, g * 1.6f), u = dot(L, sd), v = dot(L, nn), e = dot(L, ax) - t * ln;
+                    float f = sqrtf(powf(fmaxf(fabsf(u) - w, 0), 2) + v * v + e * e) - 0.017f; U(&h, f * 0.8f, fabsf(u) < 0.010f ? PM(P_SAND) : (r & 1 ? PM(P_BARK) : M_HAIR)); } }
+            (void)rr; }
+        if (q[17] > 0.03f) for (int i = 0; i < 5; i++) { float x = (i - 2) * 0.035f, g = q[17]; U(&h, tube(hp, V(x, -0.17f, 0.30f), V(x * 2.2f + 0.04f * sinf(gtime * 9.0f), -0.16f - 0.02f * i, 0.42f + 0.03f * (i & 1)), V(x * 4.0f + 0.16f * g * (i & 1 ? 1 : -1), -0.26f - 0.07f * g, 0.44f), 0.016f, 0.014f, 0.004f), PM(P_GREEN)); }
+        if (q[18] > 0.03f) { v3 l = mul(sub(hp, V(0.02f, 0.30f, -0.02f)), 1 / q[18]); U(&h, sdRoundCone(l, V(0, 0, 0), V(0, 0.36f, 0), 0.155f, 0.015f) * q[18] * 0.9f, fmodf(l.y * 9.0f + l.x * 3.0f + 20.0f, 2.0f) < 1 ? PM(P_PINK) : PM(P_YELLOW)); U(&h, (sdSph(sub(l, V(0, 0.40f, 0)), 0.06f)) * q[18], PM(P_WHITE)); }
     }
     if (id == 48 && len(sub(hp, V(0, 0.1f, 0))) - 1.2f < h.d) for (int s = -1; s <= 1; s += 2) {
         v3 l = rotY(sub(hp, V(0.40f * s, 0.0f, -0.10f)), -0.95f * s); float ow = clampf(q[5], 0.05f, 1.4f);
@@ -1161,6 +1181,26 @@ static hit sdBundle2(v3 p, float kind) {
 
 // 37 props. prm: 0 bathtub, 1 thatched shelter, 2 mistletoe dart, 3 spear, 4 sea foam, 5 stone pillar (q0 = crack/burst 0..1)
 // cartoon skull, origin at the bottom of the head
+// cow head: g mouth/chew phase, crown, party hat, eyelids 0..1.3, gaze, grass in the mouth
+static int cowPatch(v3 p) { return sinf(p.x * 6.1f + 1.3f) + sinf(p.y * 5.3f + 2.1f * p.z) + sinf(p.z * 5.7f - 0.6f + 1.7f * p.x) > 0.75f ? PM(P_DARK) : PM(P_WHITE); }
+static void sdCowHead(v3 l, float chew, float crown, float hat, float ow, float gx, float gy, float grass, hit *h) {
+    v3 m = V(fabsf(l.x), l.y, l.z); float jx = 0.045f * sinf(chew), jy = 0.03f * (0.5f + 0.5f * cosf(chew));
+    float sk = smin(sdEll(l, V(0.19f, 0.22f, 0.19f)), sdEll(sub(l, V(0, -0.10f, 0.12f)), V(0.15f, 0.15f, 0.17f)), 0.05f);
+    U(h, sk, l.x > 0.035f && l.y > -0.09f ? PM(P_BARK) : PM(P_WHITE));
+    U(h, smin(sdEll(sub(l, V(0, -0.155f, 0.24f)), V(0.175f, 0.105f, 0.12f)), sdEll(sub(l, V(jx, -0.235f - jy, 0.20f)), V(0.13f, 0.06f, 0.10f)), 0.02f), PM(P_PINK));
+    U(h, sdEll(rotZ(sub(m, V(0.070f, -0.135f, 0.350f)), 0.5f), V(0.013f, 0.026f, 0.014f)), PM(P_DARK));
+    U(h, sdCap(l, V(-0.10f + jx, -0.215f - 0.5f * jy, 0.312f), V(0.10f + jx, -0.215f - 0.5f * jy, 0.312f), 0.011f), PM(P_MOUTHR));
+    for (int s = -1; s <= 1; s += 2) { v3 w = sub(l, V(0.095f * s, 0.075f, 0.155f));
+        if (ow > 0.25f) { float ew = sdEll(w, V(0.078f, 0.095f * ow, 0.06f)); U(h, ew, PM(P_CLOTHW)); U(h, fmaxf(len2(w.x - 0.028f * gx + 0.012f * s, w.y - 0.035f * gy) - 0.042f, fabsf(ew) - 0.006f), PM(P_DARK)); if (ow < 0.95f) U(h, fmaxf(sdEll(w, V(0.085f, 0.102f, 0.066f)), -(w.y - 0.095f * (2 * ow - 1.0f))), s > 0 ? PM(P_BARK) : PM(P_SAND)); }
+        else U(h, sdCap(w, V(-0.065f, 0, 0.045f), V(0.065f, 0, 0.045f), 0.014f), PM(P_DARK)); }
+    v3 er = rotZ(sub(m, V(0.27f, 0.10f, -0.02f)), 0.35f + 0.10f * sinf(gtime * 3.0f)); U(h, sdEll(er, V(0.125f, 0.06f, 0.035f)), PM(P_BARK)); U(h, sdEll(sub(er, V(0.01f, -0.005f, 0.022f)), V(0.085f, 0.035f, 0.02f)), PM(P_PINK));
+    U(h, tube(m, V(0.12f, 0.17f, 0), V(0.25f, 0.21f, 0), V(0.23f, 0.35f, 0.02f), 0.045f, 0.036f, 0.010f), PM(P_SAND));
+    if (crown > 0.05f) { hit ch = {1e9f, M_NONE}; float g = 0.66f * crown; sdCrownFl(mul(sub(l, V(0, 0.17f, 0.0f)), 1.0f / g), &ch); U(h, ch.d * g, ch.m); }
+    if (hat > 0.05f) { v3 k = sub(l, V(0, 0.20f, 0.0f)); U(h, sdRoundCone(k, V(0, 0, 0), V(0, 0.28f, 0), 0.12f, 0.012f) * 0.9f, fmodf(k.y * 11.0f + k.x * 4.0f + 20.0f, 2.0f) < 1 ? PM(P_TEAL) : PM(P_ORANGE)); U(h, sdSph(sub(k, V(0, 0.31f, 0)), 0.045f), PM(P_WHITE)); }
+    if (grass > 0.05f) for (int i = 0; i < 5; i++) { float x = (i - 2) * 0.04f; U(h, tube(l, V(x + jx, -0.21f, 0.28f), V(x * 1.8f + jx, -0.20f, 0.40f), V(x * 3.4f + jx * 2, -0.30f - 0.03f * (i & 1), 0.40f), 0.015f, 0.013f, 0.004f), PM(P_GREEN)); }
+}
+// crenellated wall top along x: stepped merlons
+static float merlons(v3 p, float hw, float th, float w) { float c = clampf(roundf(p.x / (2 * w)), -floorf(hw / (2 * w)), floorf(hw / (2 * w))); v3 q = V(p.x - c * 2 * w, p.y, p.z); return fminf(sdBox(sub(q, V(0, 0.35f * w, 0)), V(0.72f * w, 0.35f * w, th), 0.01f), sdBox(sub(q, V(0, 0.95f * w, 0)), V(0.38f * w, 0.35f * w, th), 0.01f)); }
 static void sdSkull(v3 l, hit *h) {
     float d = smin(sdSph(sub(l, V(0, 0.27f, 0)), 0.24f), sdBox(sub(l, V(0, 0.07f, 0.07f)), V(0.10f, 0.05f, 0.08f), 0.03f), 0.06f);
     v3 m = V(fabsf(l.x), l.y, l.z);
@@ -1396,6 +1436,69 @@ static hit sdProp37(v3 p, float kind, const float *q) {
         v3 e = V(q[0], q[1], q[2]), d = norm(e), n = norm(V(d.y * q[3], -d.x * q[3], 0));
         U(&h, sdCap(p, mul(d, -0.3f), e, 0.042f), PM(P_TRUNK)); U(&h, sdCap(p, add(mul(d, 0.1f), mul(n, 0)), add(mul(d, 0.1f), V(0, 0, 0.12f)), 0.03f), PM(P_TRUNK));
         U(&h, tube(p, e, add(e, add(mul(d, 0.28f), mul(n, 0.12f))), add(e, add(mul(n, 0.5f), mul(d, -0.06f))), 0.07f, 0.07f, 0.02f), M_GOLD);
+    } else if (k == 30) { // cow. q0 head down 0..1, q1 head turn, q2 chew phase, q3 crown, q4 party hat, q5 sits up like a person, q6/q7 gaze, q8 eyes, q9 head tilt, q10 grass in mouth, q11 front leg up
+        float st = q[5], b; v3 m = V(fabsf(p.x), p.y, p.z), nk, hc;
+        if (st > 0.5f) { b = smin(sdEll(sub(p, V(0, 0.45f, -0.02f)), V(0.33f, 0.42f, 0.30f)), sdEll(sub(p, V(0, 0.80f, 0.0f)), V(0.23f, 0.26f, 0.22f)), 0.08f); nk = V(0, 0.9f, 0.02f); hc = V(0, 1.22f, 0.10f); }
+        else { b = smin(sdEll(sub(p, V(0, 0.82f, 0.02f)), V(0.29f, 0.29f, 0.54f)), sdEll(sub(p, V(0, 0.80f, -0.32f)), V(0.28f, 0.27f, 0.26f)), 0.08f); nk = V(0, 0.93f, 0.40f); hc = add(nk, mixv(V(0, 0.33f, 0.36f), V(0, -0.56f, 0.50f), q[0])); }
+        b = smin(b, sdRoundCone(p, nk, hc, 0.19f, 0.13f), 0.07f); U(&h, b, cowPatch(p));
+        float lg = 1e9f, hf = 1e9f;
+        if (st > 0.5f) { v3 kn = V(0.24f, 0.22f, 0.36f), ft = V(0.26f, -0.12f, 0.46f), e = V(0.34f, 0.62f, 0.16f), hd = V(0.30f, 0.46f, 0.34f);
+            lg = fminf(fminf(sdRoundCone(m, V(0.17f, 0.22f, 0.02f), kn, 0.13f, 0.10f), sdRoundCone(m, kn, ft, 0.10f, 0.075f)), fminf(sdRoundCone(m, V(0.20f, 0.86f, 0.06f), e, 0.09f, 0.075f), sdRoundCone(m, e, hd, 0.075f, 0.06f))); hf = fminf(sdSph(sub(m, V(0.26f, -0.18f, 0.48f)), 0.088f), sdSph(sub(m, V(0.30f, 0.44f, 0.38f)), 0.075f)); }
+        else for (int i = -1; i <= 1; i += 2) for (int s = -1; s <= 1; s += 2) { float up = i > 0 && s > 0 ? q[11] : 0; v3 A = V(0.16f * s, 0.72f, 0.34f * i), K = V(0.17f * s, 0.40f + 0.25f * up, 0.34f * i + 0.24f * up + 0.02f), F = V(0.17f * s, 0.10f + 0.62f * up, 0.34f * i + 0.46f * up);
+            lg = fminf(lg, fminf(sdRoundCone(p, A, K, 0.115f, 0.075f), sdRoundCone(p, K, F, 0.075f, 0.065f))); hf = fminf(hf, sdRoundCone(p, F, add(F, V(0, -0.05f, 0.01f)), 0.075f, 0.082f)); }
+        U(&h, lg, PM(P_WHITE)); U(&h, hf, PM(P_DARK));
+        if (st < 0.5f) U(&h, sdEll(sub(p, V(0, 0.55f, -0.24f)), V(0.14f, 0.10f, 0.15f)), PM(P_PINK));
+        { float w = 0.16f * sinf(gtime * 3.1f + p.x * 0.0f); v3 a = st > 0.5f ? V(0.1f, 0.2f, -0.25f) : V(0, 0.98f, -0.55f), e = st > 0.5f ? V(0.55f + w, 0.05f, -0.2f) : V(w, 0.42f, -0.76f); U(&h, tube(p, a, add(mixv(a, e, 0.4f), V(0, 0.05f, -0.12f)), e, 0.028f, 0.024f, 0.022f), PM(P_WHITE)); U(&h, sdEll(sub(p, e), V(0.05f, 0.09f, 0.05f)), PM(P_DARK)); }
+        v3 l = rotX(rotZ(rotY(sub(p, hc), -q[1]), -q[9]), -0.75f * q[0]); sdCowHead(l, q[2], q[3], q[4], q[8], q[6], q[7], q[10], &h);
+        h.d *= 0.92f;
+    } else if (k == 31) { // Babylon: blue and gold stepped tower, walls, houses, hanging gardens
+        float a = 1e9f, bl = 1e9f, g = 1e9f, gr = 1e9f;
+        if (sdBox(sub(p, V(0, 4.6f, 0)), V(4.4f, 5.2f, 4.4f), 0) < 1.0f) for (int i = 0; i < 6; i++) { float w = 3.7f - 0.55f * i, y = 0.65f + 1.3f * i; float d = sdBox(sub(p, V(0, y, 0)), V(w, 0.65f, w), 0.04f); if (i & 1) bl = fminf(bl, d); else a = fminf(a, d);
+            g = fminf(g, sdBox(sub(p, V(0, y + 0.62f, 0)), V(w + 0.07f, 0.07f, w + 0.07f), 0.02f));
+            if (i < 5) { float c = clampf(roundf(p.x / 0.8f), -floorf(w / 0.8f), floorf(w / 0.8f)); if (fabsf(c) > 0.5f) { v3 q2 = V(p.x - c * 0.8f, p.y, p.z); float r = 0.24f + 0.12f * hash3((int)c, i, 4); gr = fminf(gr, fminf(sdSph(sub(q2, V(0, y + 0.74f, w - 0.22f)), r), sdRoundCone(q2, V(0, y + 0.62f, w + 0.1f), V(0, y + 0.1f - 0.5f * r, w + 0.12f), 0.17f, 0.06f))); } } }
+        else a = fminf(a, sdBox(sub(p, V(0, 4.6f, 0)), V(4.4f, 5.2f, 4.4f), 0));
+        g = fminf(g, sdBox(sub(p, V(0, 8.4f, 0)), V(0.55f, 0.6f, 0.55f), 0.03f)); bl = fminf(bl, sdBox(sub(p, V(0, 8.3f, 0.55f)), V(0.2f, 0.4f, 0.05f), 0.02f)); g = fminf(g, sdRoundCone(p, V(0, 9.0f, 0), V(0, 9.9f, 0), 0.35f, 0.02f));
+        { v3 r = sub(p, V(0, 0, 3.7f)); float y = r.y - (3.9f - 0.0f) * clampf(1.0f - r.z / 2.9f, 0, 1); a = fminf(a, fmaxf(fmaxf(y * 0.6f, fabsf(r.x) - 0.5f), fabsf(r.z - 1.2f) - 1.7f)); }                  // the great stair
+        { float cs = 2.1f, cx = roundf(p.x / cs), cz = roundf(p.z / cs); if (fabsf(p.x) < 17.0f && fabsf(p.z) < 9.5f && p.y < 3.8f) for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { float ix = cx + i, iz = cz + j; if ((fabsf(ix) < 2.5f && fabsf(iz) < 2.6f) || fabsf(ix) > 7.5f || fabsf(iz) > 4.2f || (fabsf(ix) < 0.5f && iz > 0)) continue;
+              float ht = 0.6f + 0.85f * hash3((int)ix, (int)iz, 21), w = 0.62f + 0.22f * hash3((int)ix, (int)iz, 22); v3 q2 = V(p.x - ix * cs, p.y, p.z - iz * cs); float d = sdBox(sub(q2, V(0, ht, 0)), V(w, ht, w), 0.03f); int c = (int)(hash3((int)ix, (int)iz, 23) * 4);
+              if (c == 0) bl = fminf(bl, d); else a = fminf(a, d);
+              g = fminf(g, sdBox(sub(q2, V(0, 2 * ht, 0)), V(w + 0.05f, 0.05f, w + 0.05f), 0.01f)); if (c == 3) { gr = fminf(gr, sdSph(sub(q2, V(0.2f, 2 * ht + 0.12f, 0.2f)), 0.33f)); }
+              U(&h, sdBox(sub(V(fabsf(q2.x) - 0.26f, q2.y, q2.z), V(0, ht * 1.3f, w)), V(0.09f, 0.16f, 0.02f), 0.01f), PM(P_DARK)); }
+          else a = fminf(a, fmaxf(fmaxf(fabsf(p.x) - 16.6f, fabsf(p.z) - 9.2f), p.y - 3.5f) + 0.3f); }
+        { v3 w = sub(p, V(0, 0, 10.2f)); float d = sdBox(sub(w, V(0, 0.8f, 0)), V(17.0f, 0.8f, 0.35f), 0.03f); bl = fminf(bl, d); g = fminf(g, sdBox(sub(w, V(0, 1.45f, 0)), V(17.0f, 0.07f, 0.4f), 0.01f)); a = fminf(a, merlons(sub(w, V(0, 1.6f, 0)), 16.5f, 0.3f, 0.34f)); }
+        U(&h, a * 0.9f, PM(P_ROCKL)); U(&h, bl * 0.9f, PM(P_BLANKETB)); U(&h, g, M_GOLD); U(&h, gr * 0.85f, PM(P_GREEN));
+    } else if (k == 32) { // palace roof: floor at y = 0, open towards the camera, blue and gold parapet behind
+        U(&h, sdBox(sub(p, V(0, -3.2f, -0.2f)), V(3.1f, 3.2f, 2.9f), 0.03f), PM(P_MARBLE));
+        U(&h, sdBox(sub(p, V(0, -0.12f, -0.2f)), V(3.16f, 0.07f, 2.96f), 0.02f), M_GOLD);
+        for (int i = 0; i < 3; i++) { v3 w = i == 0 ? sub(p, V(0, 0, -2.85f)) : V(p.z + 0.3f, p.y, fabsf(p.x) - 2.95f); if (i == 2) break; float hw = i == 0 ? 3.0f : 2.5f;
+            U(&h, sdBox(sub(w, V(0, 0.24f, 0)), V(hw, 0.24f, 0.14f), 0.02f), PM(P_BLANKETB)); U(&h, sdBox(sub(w, V(0, 0.44f, 0)), V(hw, 0.045f, 0.18f), 0.01f), M_GOLD); U(&h, merlons(sub(w, V(0, 0.48f, 0)), hw - 0.1f, 0.11f, 0.17f), PM(P_ROCKL));
+            float c = clampf(roundf(w.x / 0.62f), -4, 4); if (i == 0) { v3 r = sub(w, V(c * 0.62f, 0.24f, 0.14f)); float an = atan2f(r.y, r.x), rr = len2(r.x, r.y); U(&h, len2(fmaxf(rr - 0.085f - 0.025f * cosf(an * 8.0f), 0), r.z) - 0.018f, PM(P_WHITE)); U(&h, sdSph(r, 0.045f), PM(P_YELLOW)); } }
+        { v3 c = V(fabsf(p.x) - 2.55f, p.y, p.z + 2.35f); U(&h, sdCyl(sub(c, V(0, 0.32f, 0)), 0.3f, 0.26f) - 0.02f, PM(P_ORANGE)); float f = 1e9f; for (int i = 0; i < 6; i++) { float an = i * 1.047f; f = fminf(f, tube(c, V(0, 0.6f, 0), V(0.32f * cosf(an), 1.35f, 0.32f * sinf(an)), V(0.62f * cosf(an), 0.95f + 0.04f * sinf(gtime * 1.7f + i), 0.62f * sinf(an)), 0.05f, 0.10f, 0.015f)); } U(&h, f * 0.8f, PM(P_GREEN)); }
+    } else if (k == 33) { // golden throne, seat at 0.5
+        U(&h, sdBox(sub(p, V(0, 0.24f, 0)), V(0.52f, 0.20f, 0.42f), 0.05f), M_GOLD); U(&h, sdBox(sub(p, V(0, 0.48f, 0.03f)), V(0.42f, 0.05f, 0.36f), 0.05f), PM(P_RED));
+        v3 bk = rotX(sub(p, V(0, 1.15f, -0.42f)), 0.08f); U(&h, sdBox(bk, V(0.50f, 0.75f, 0.06f), 0.05f), M_GOLD); U(&h, sdBox(sub(bk, V(0, -0.02f, 0.07f)), V(0.36f, 0.58f, 0.03f), 0.04f), PM(P_RED));
+        v3 m = V(fabsf(p.x), p.y, p.z); U(&h, sdCap(m, V(0.54f, 0.80f, -0.36f), V(0.54f, 0.80f, 0.36f), 0.07f), M_GOLD); U(&h, sdCap(m, V(0.54f, 0.45f, 0.34f), V(0.54f, 0.80f, 0.34f), 0.055f), M_GOLD); U(&h, sdSph(sub(m, V(0.54f, 0.82f, 0.40f)), 0.095f), M_GOLD);
+        U(&h, sdSph(sub(m, V(0.48f, 1.98f, -0.45f)), 0.10f), PM(P_BLANKETB)); { v3 c = sub(p, V(0, 2.02f, -0.46f)); float an = atan2f(c.y, c.x); U(&h, fmaxf(len2(c.x, c.y) - 0.24f - 0.05f * cosf(an * 10.0f), fabsf(c.z) - 0.05f) * 0.7f, M_GOLD); U(&h, sdSph(sub(c, V(0, 0, 0.03f)), 0.10f), M_GEM); }
+        for (int z = -1; z <= 1; z += 2) U(&h, sdSph(sub(m, V(0.44f, 0.05f, 0.32f * z)), 0.09f), M_GOLD);
+    } else if (k == 34) { // birthday cake made of grass; q0 candles lit
+        U(&h, sdCyl(sub(p, V(0, 0.03f, 0)), 0.02f, 0.50f) - 0.01f, M_GOLD);
+        for (int i = 0; i < 2; i++) { float r = 0.40f - 0.14f * i, y = 0.16f + 0.23f * i; U(&h, sdCyl(sub(p, V(0, y, 0)), 0.10f, r) - 0.015f, PM(P_BARK)); float an = atan2f(p.z, p.x), n = 26 - 8 * i, c = roundf(an * n / 6.2832f) * 6.2832f / n; v3 l = V(len2(p.x, p.z) * cosf(an - c), p.y - y - 0.10f, len2(p.x, p.z) * sinf(an - c));
+            U(&h, sdRoundCone(l, V(r - 0.02f, -0.04f, 0), V(r + 0.05f, -0.13f, 0), 0.03f, 0.010f), PM(P_GREEN)); U(&h, sdRoundCone(l, V(r - 0.05f, 0, 0), V(r + 0.01f, 0.11f, 0), 0.026f, 0.004f), PM(P_GREEN)); U(&h, sdRoundCone(l, V(r - 0.16f, 0, 0), V(r - 0.14f, 0.09f, 0.01f), 0.024f, 0.004f), PM(P_LEAF)); U(&h, sdCyl(sub(p, V(0, y + 0.105f, 0)), 0.012f, r), PM(P_GREEN)); }
+        for (int i = 0; i < 3; i++) { v3 c = sub(p, V(0.13f * (i - 1), 0.50f, 0.05f * (i & 1))); U(&h, sdCyl(sub(c, V(0, 0.08f, 0)), 0.11f, 0.022f), i & 1 ? PM(P_PINK) : PM(P_WHITE)); if (q[0] > 0.1f) U(&h, sdEll(sub(c, V(0.008f * sinf(gtime * 13.0f + i), 0.24f, 0)), V(0.026f, 0.052f, 0.026f)), PM(P_SUN)); }
+        h.d *= 0.85f;
+    } else if (k == 35) { // beam of light from the sky: q0 radius
+        float r = q[0] * (1 + 0.05f * sinf(p.y * 5.0f + gtime * 40.0f)); U(&h, fmaxf(len2(p.x, p.z) - r, -p.y) * 0.8f, PM(P_SUN)); U(&h, sdTorus(sub(p, V(0, 0.05f, 0)), r * 1.45f, 0.05f), PM(P_SUN));
+    } else if (k == 36) { // Daniel's sign: a cow with a crown
+        U(&h, sdCap(p, V(0, -1.0f, 0), V(0, 0, 0), 0.035f), PM(P_TRUNK)); v3 b = sub(p, V(0, 0.45f, 0)); U(&h, sdBox(b, V(0.50f, 0.50f, 0.035f), 0.03f), PM(P_TRUNK)); U(&h, sdBox(sub(b, V(0, 0, 0.03f)), V(0.44f, 0.44f, 0.02f), 0.02f), PM(P_SKYBLUE));
+        v3 l = sub(b, V(0, -0.08f, 0.055f)); hit c = {1e9f, M_NONE}; sdCowHead(V(l.x / 1.05f, l.y / 1.05f, l.z * 3.2f), 0, 1, 0, 1.1f, 0, 0, 1, &c); U(&h, c.d * 0.30f, c.m);
+    } else if (k == 37) { // tray with a feast
+        U(&h, sdCyl(p, 0.015f, 0.42f) - 0.015f, M_GOLD); U(&h, sdTorus(sub(p, V(0, 0.03f, 0)), 0.42f, 0.03f), M_GOLD);
+        float c = smin(sdEll(sub(p, V(-0.05f, 0.16f, 0)), V(0.22f, 0.15f, 0.17f)), sdEll(sub(V(p.x, p.y, fabsf(p.z)), V(0.12f, 0.15f, 0.12f)), V(0.12f, 0.08f, 0.07f)), 0.04f); U(&h, c, PM(P_THATCH)); U(&h, sdCap(V(p.x, p.y, fabsf(p.z)), V(0.2f, 0.17f, 0.13f), V(0.32f, 0.22f, 0.15f), 0.022f), PM(P_WHITE)); U(&h, sdSph(sub(V(p.x, p.y, fabsf(p.z)), V(0.33f, 0.23f, 0.15f)), 0.034f), PM(P_WHITE));
+        for (int i = 0; i < 7; i++) U(&h, sdSph(sub(p, V(-0.27f + 0.06f * (i % 3), 0.07f + 0.05f * (i / 3), 0.20f + 0.03f * (i & 1))), 0.045f), PM(P_PURPLE)); U(&h, sdSph(sub(p, V(-0.28f, 0.08f, -0.17f)), 0.075f), PM(P_RED)); U(&h, sdSph(sub(p, V(0.1f, 0.07f, 0.29f)), 0.065f), PM(P_ORANGE));
+    } else if (k == 38) { // handful of grass
+        float g = 1e9f; for (int i = 0; i < 9; i++) { float a = i * 2.4f, r = 0.02f + 0.012f * i; g = fminf(g, tube(p, V(0.3f * r * cosf(a), -0.1f, 0.3f * r * sinf(a)), V(r * cosf(a), 0.12f, r * sinf(a)), V(2.4f * r * cosf(a), 0.30f - 0.012f * i, 2.4f * r * sinf(a)), 0.016f, 0.015f, 0.003f)); } U(&h, g, PM(P_GREEN));
+    } else if (k == 39) { // loose feather
+        float t = clampf((p.y + 0.18f) / 0.36f, 0, 1), w = 0.075f * sqrtf(fmaxf(0.01f, sinf(3.1416f * powf(t, 0.7f)))); float e = p.y - (0.36f * t - 0.18f); v3 c = V(fmaxf(fabsf(p.x) - w, 0), e, p.z - 0.06f * t * t); U(&h, (len(c) - 0.012f) * 0.8f, fabsf(p.x) < 0.01f ? PM(P_SAND) : PM(P_BARK));
     } else if (k == 18) { // a crown on its own
         sdCrownFl(p, &h);
     } else if (k == 5) { // stone pillar that bursts open (q0)
@@ -1487,7 +1590,7 @@ static hit sdPuff(v3 p, float seed) {
 // =====================================================================================
 static int HQ = 0;   // high quality look, set by the environment variable HQ
 typedef struct { int type; v3 pos; float yaw, pitch, s; float prm; float q[65]; int nq; float bound; v3 bc; dogRig rig; } obj;
-#define MAXOBJ 16
+#define MAXOBJ 64
 static obj objs[MAXOBJ]; static int nobj;
 
 static inline v3 toLocal(const obj *o, v3 p) { v3 v = sub(p, o->pos); v = rotY(v, -o->yaw); v = rotX(v, -o->pitch); if (o->type == 21) v = rotZ(v, -o->q[64]); return mul(v, 1.0f / o->s); }
@@ -2391,11 +2494,14 @@ static v3 shadeHQ(v3 p, v3 rd, int m, int which, v3 n, v3 alb, float metal, v3 e
     else if (m == M_SKIN) alb = mixv(alb, vmul(alb, V(1.15f, 0.72f, 0.66f)), 0.35f * vnoise(mul(l, 4.0f)));
     else if (m == PM(P_ROCKL) || m == PM(P_ROCKB) || m == PM(P_MARBLE)) {
         float row = floorf(l.y / 0.42f), fx = fabsf(n.x) > 0.7f ? l.z : l.x, bx = fx / 0.62f + 0.5f * fmodf(fabsf(row), 2.0f), jy = fabsf(l.y / 0.42f - row - 0.5f), jx = fabsf(bx - floorf(bx) - 0.5f);
-        float wob = 0.02f * vnoise(mul(l, 9.0f)), joint = prop == 24 ? sstep(0.455f + wob, 0.485f + wob, fmaxf(jy, jx)) : 0;
+        float wob = 0.02f * vnoise(mul(l, 9.0f)), joint = prop == 24 || prop == 31 ? sstep(0.455f + wob, 0.485f + wob, fmaxf(jy, jx)) : 0;
         float tone = hash3((int)row, (int)floorf(bx), 7), cr = fabsf(fbm(mul(l, 2.3f)) - 0.5f); relief = joint;
         n = bump(n, detailG(l, 1), 0.035f * fade); alb = mul(alb, (0.80f + 0.30f * tone) * (0.86f + 0.28f * fbm(mul(l, 6.0f)))); alb = mul(alb, 1 - 0.55f * joint); cr = fabsf(vnoise(add(mul(l, 1.9f), mul(V(vnoise(mul(l, 6.0f)), vnoise(add(mul(l, 6.0f), V(4, 4, 4))), 0), 0.5f))) - 0.5f); alb = mul(alb, 1 - 0.0f * cr);
         alb = mixv(alb, V(0.12f, 0.30f, 0.06f), 0.6f * sstep(0.5f, 0.72f, fbm(add(mul(l, 1.7f), V(3, 1, 2)))) * sstep(1.4f, 0.0f, l.y));
-    } else if (m == PM(P_TRUNK) || m == PM(P_BARK) ) { if (prop != 23) { n = bump(n, detailG(l, 2), 0.05f * fade); alb = mul(alb, 0.75f + 0.5f * detailH(l, 2)); } else alb = mul(alb, 0.82f + 0.36f * fbm(V(l.x * 18.0f, l.y * 7.0f, l.z * 18.0f))); }
+        if (prop == 32 && n.y > 0.9f && l.y > -0.03f) { float tx = l.x / 0.62f + 0.5f, tz = l.z / 0.62f, ex = fabsf(tx - roundf(tx)), ez = fabsf(tz - roundf(tz)); int ck = ((int)floorf(tx) + (int)floorf(tz)) & 1; float tn = 0.88f + 0.2f * hash3((int)floorf(tx), (int)floorf(tz), 3);
+            alb = mul(ck ? V(0.62f, 0.33f, 0.17f) : V(0.80f, 0.56f, 0.32f), tn); alb = mul(alb, 0.72f * (1 - 0.55f * sstep(0.025f, 0.010f, fminf(ex, ez)))); }
+        else if (prop == 32 && n.y < 0.5f) alb = V(0.72f, 0.45f, 0.26f);
+    } else if (m == PM(P_TRUNK) || m == PM(P_BARK) ) { if (type == 21 || prop == 30 || prop == 36 || prop == 39) alb = mul(alb, 0.88f + 0.24f * fbm(mul(l, 9.0f))); else if (prop != 23) { n = bump(n, detailG(l, 2), 0.05f * fade); alb = mul(alb, 0.75f + 0.5f * detailH(l, 2)); } else alb = mul(alb, 0.82f + 0.36f * fbm(V(l.x * 18.0f, l.y * 7.0f, l.z * 18.0f))); }
     else if (m == M_HAIR || m == M_BEARD) { float st = vnoise(V(l.x * 38.0f, l.y * 5.0f, l.z * 38.0f)); alb = mul(alb, 0.72f + 0.6f * st); }
     else if (m == PM(P_GRASS) && which < 0) {
         float a = fbm(V(p.x * 0.7f, 0, p.z * 0.7f)), b = fbm(V(p.x * 3.1f + 7, 0, p.z * 3.1f)), bl = vnoise(V(p.x * 55.0f + 3.0f * vnoise(V(p.x * 6.0f, 1, p.z * 6.0f)), 0, p.z * 11.0f));
@@ -2403,6 +2509,11 @@ static v3 shadeHQ(v3 p, v3 rd, int m, int which, v3 n, v3 alb, float metal, v3 e
         alb = mul(alb, 1 + 0.55f * (bl - 0.5f) * fade); n = bump(n, V(0.5f * (b - 0.5f), 0, 0.5f * (a - 0.5f)), 0.5f);
     } else if (m == PM(P_LEAF) && which < 0) alb = mixv(V(0.10f, 0.40f, 0.05f), V(0.42f, 0.68f, 0.10f), clampf(p.y * 6.0f, 0, 1));
     else if (m >= M_PAL && !cloud && !eye) alb = mul(alb, 0.88f + 0.24f * vnoise(mul(l, 7.0f)));
+    if (scene == 18 && SP[6] > 0.5f && which < 0) {                // seasons: 1 autumn 2 winter 3 spring
+        int sn = (int)(SP[6] + 0.5f), gr = m == PM(P_GRASS), lf = m == PM(P_LEAF), tr = m == PM(P_TREE); float v = alb.y;
+        if (sn == 1 && (gr || lf)) alb = mul(V(0.95f, 0.55f, 0.10f), 0.35f + v); if (sn == 1 && tr) alb = mul(V(1.0f, 0.24f, 0.03f), 0.5f + v);
+        if (sn == 2 && gr) alb = mixv(V(0.86f, 0.91f, 1.0f), alb, 0.12f); if (sn == 2 && lf) alb = mixv(alb, V(0.75f, 0.85f, 0.95f), 0.55f); if (sn == 2 && tr) alb = mixv(alb, V(0.9f, 0.95f, 1.0f), sstep(-0.1f, 0.4f, n.y));
+        if (sn == 3 && tr) alb = mul(V(1.0f, 0.45f, 0.62f), 0.6f + v); }
     // one key light with a direction, cool fill, bounce, contact shadow
     v3 L = LT.sunDir; float ndl = dot(n, L), sh = 1, ao = calcAO(p, n), ndv = clampf(-dot(n, rd), 0, 1);
     if (ndl > -0.05f) sh = shadowHQ(add(p, mul(n, 0.022f)), L, 13.0f, 9.0f);
@@ -2595,7 +2706,8 @@ static void renderPixel(v3 ro, v3 rd, float pixAng, v3 *outC, v3 *outG, float *o
         float hal = expf(-d2 * d2 / (LT.pl[i].rad * LT.pl[i].rad + 0.02f)) * 0.08f;
         glow = add(glow, mul(LT.pl[i].col, hal));
     }
-    if (HQ && scene == 18 && hitS && (m == PM(P_LEAF) || m == PM(P_WHITE) || m == PM(P_PINK) || m == PM(P_YELLOW)) && w < 0 && ro.y + rd.y * t < 0.4f) { float tg = rd.y < -1e-3f ? -ro.y / rd.y : 1e4f; t = fmaxf(t, fminf(tg, t * 3.0f)); }   // grass blades take the ground's depth: no ink line on them
+    if (HQ && scene == 18 && hitS && (m == M_WATER || (w < 0 && (m == PM(P_GRASS) || m == PM(P_SAND))))) glow = V(0, 0.0100f, 0);   // ground and water (green = 1): no ink line between them
+    if (HQ && scene == 18 && hitS && (m == PM(P_LEAF) || m == PM(P_WHITE) || m == PM(P_PINK) || m == PM(P_YELLOW)) && w < 0 && ro.y + rd.y * t < 0.4f) glow = V(0, 0, 0.0100f);   // marks grass and flowers (blue = 1): they get no ink line
     *outC = col; *outG = glow; *outD = t;
 }
 
@@ -2664,7 +2776,7 @@ int main(void) {
     _setmode(_fileno(stdout), _O_BINARY);
 #endif
     initDogs(); initChars(); initPal(); { const char *e = getenv("HQ"); HQ = e && e[0] == '1'; }
-    static char line[16384];
+    static char line[65536];
     uint8_t *buf = NULL, *gbuf = NULL, *dbuf = NULL; int bw = 0, bh = 0;
     while (fgets(line, sizeof line, stdin)) {
         int W, H, n, off; float cx, cy, cz, tx, ty, tz, fov; char *s = line;
@@ -2701,7 +2813,8 @@ int main(void) {
                 case 34: o->bound = 1.05f; break;
                 case 35: o->bound = 3.4f; o->bc = V(0.3f, 1.2f, 0); break;
                 case 36: o->bound = 0.4f; break;
-                case 37: { int k = (int)(o->prm + 0.5f); o->bound = k == 23 ? 1.25f : k == 24 ? 4.8f : k == 25 ? 1.5f : k == 26 ? 0.5f : k == 27 ? 0.7f : k == 28 ? 1.9f : k == 29 ? 3.0f : k == 19 ? 0.85f : k == 20 ? 3.2f : k == 21 ? 2.2f : k == 22 ? 9.0f : k == 14 ? 14.5f : k == 15 ? 5.5f : k == 17 ? 1.9f : k == 1 ? 3.8f : (k == 5 ? 2.9f : (k == 0 ? 1.0f : (k == 4 ? 0.7f : (k == 6 ? 7.5f : (k == 9 ? 3.8f : (k == 8 ? 0.3f : 1.5f)))))); o->bc = k == 23 ? V(0, 0.55f, 0) : k == 24 ? V(0, 2.0f, 0) : k == 25 ? V(0, 1.1f, 0) : (k == 26 || k == 29) ? V(0, 0, 0) : k == 27 ? V(0.1f, 0.2f, 0) : k == 28 ? V(0, -1.0f, 0) : k == 19 ? V(0, 0.2f, 0) : k == 20 ? V(0, -1.2f, 0) : k == 21 ? V(0, 0.8f, 0) : k == 22 ? V(0, -4.0f, 0) : k == 14 ? V(0, 7.0f, 0) : k == 15 ? V(0, 2.2f, -0.6f) : k == 17 ? V(0, -0.3f, 0) : k == 1 ? V(0, 2.0f, 0) : (k == 5 ? V(0, 1.35f, 0) : (k == 0 ? V(0, 0.4f, 0) : (k == 6 ? V(0.3f, 3.3f, 0) : (k == 9 ? V(0, 1.8f, 0) : (k == 7 ? V(0, 1.3f, 0) : V(0, 0, 0)))))); break; }
+                case 37: { int k = (int)(o->prm + 0.5f); o->bound = k == 23 ? 1.25f : k == 24 ? 4.8f : k == 25 ? 1.5f : k == 26 ? 0.5f : k == 27 ? 0.7f : k == 28 ? 1.9f : k == 29 ? 3.0f : k == 19 ? 0.85f : k == 20 ? 3.2f : k == 21 ? 2.2f : k == 22 ? 9.0f : k == 14 ? 14.5f : k == 15 ? 5.5f : k == 17 ? 1.9f : k == 1 ? 3.8f : (k == 5 ? 2.9f : (k == 0 ? 1.0f : (k == 4 ? 0.7f : (k == 6 ? 7.5f : (k == 9 ? 3.8f : (k == 8 ? 0.3f : 1.5f)))))); o->bc = k == 23 ? V(0, 0.55f, 0) : k == 24 ? V(0, 2.0f, 0) : k == 25 ? V(0, 1.1f, 0) : (k == 26 || k == 29) ? V(0, 0, 0) : k == 27 ? V(0.1f, 0.2f, 0) : k == 28 ? V(0, -1.0f, 0) : k == 19 ? V(0, 0.2f, 0) : k == 20 ? V(0, -1.2f, 0) : k == 21 ? V(0, 0.8f, 0) : k == 22 ? V(0, -4.0f, 0) : k == 14 ? V(0, 7.0f, 0) : k == 15 ? V(0, 2.2f, -0.6f) : k == 17 ? V(0, -0.3f, 0) : k == 1 ? V(0, 2.0f, 0) : (k == 5 ? V(0, 1.35f, 0) : (k == 0 ? V(0, 0.4f, 0) : (k == 6 ? V(0.3f, 3.3f, 0) : (k == 9 ? V(0, 1.8f, 0) : (k == 7 ? V(0, 1.3f, 0) : V(0, 0, 0))))));
+                    if (k >= 30) { static const float B[10] = {1.75f, 21.0f, 5.6f, 1.5f, 0.75f, 14.0f, 1.45f, 0.55f, 0.42f, 0.25f}, Y[10] = {0.85f, 4.0f, -2.2f, 1.1f, 0.3f, 12.0f, 0, 0.1f, 0.1f, 0}; o->bound = B[k - 30]; o->bc = V(0, Y[k - 30], 0); } break; }
                 case 38: o->bound = 1.2f; o->bc = V(0, 0.3f, 0.2f); break;
                 case 39: o->bound = 1.2f; o->bc = V(0, 0.6f, 0.1f); break;
                 default: o->bound = 1.0f;
