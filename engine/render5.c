@@ -2495,9 +2495,9 @@ static v3 shadeHQ(v3 p, v3 rd, int m, int which, v3 n, v3 alb, float metal, v3 e
     else if (m == PM(P_ROCKL) || m == PM(P_ROCKB) || m == PM(P_MARBLE)) {
         float row = floorf(l.y / 0.42f), fx = fabsf(n.x) > 0.7f ? l.z : l.x, bx = fx / 0.62f + 0.5f * fmodf(fabsf(row), 2.0f), jy = fabsf(l.y / 0.42f - row - 0.5f), jx = fabsf(bx - floorf(bx) - 0.5f);
         float wob = 0.02f * vnoise(mul(l, 9.0f)), joint = prop == 24 || prop == 31 ? sstep(0.455f + wob, 0.485f + wob, fmaxf(jy, jx)) : 0;
-        float tone = hash3((int)row, (int)floorf(bx), 7), cr = fabsf(fbm(mul(l, 2.3f)) - 0.5f); relief = joint;
-        n = bump(n, detailG(l, 1), 0.035f * fade); alb = mul(alb, (0.80f + 0.30f * tone) * (0.86f + 0.28f * fbm(mul(l, 6.0f)))); alb = mul(alb, 1 - 0.55f * joint); cr = fabsf(vnoise(add(mul(l, 1.9f), mul(V(vnoise(mul(l, 6.0f)), vnoise(add(mul(l, 6.0f), V(4, 4, 4))), 0), 0.5f))) - 0.5f); alb = mul(alb, 1 - 0.0f * cr);
-        alb = mixv(alb, V(0.12f, 0.30f, 0.06f), 0.6f * sstep(0.5f, 0.72f, fbm(add(mul(l, 1.7f), V(3, 1, 2)))) * sstep(1.4f, 0.0f, l.y));
+        float tone = prop == 32 ? 0.5f : hash3((int)row, (int)floorf(bx), 7), cr = fabsf(fbm(mul(l, 2.3f)) - 0.5f); relief = joint;
+        if (prop != 32) n = bump(n, detailG(l, 1), 0.035f * fade); alb = mul(alb, (0.80f + 0.30f * tone) * (0.86f + 0.28f * fbm(mul(l, 6.0f)))); alb = mul(alb, 1 - 0.55f * joint); cr = fabsf(vnoise(add(mul(l, 1.9f), mul(V(vnoise(mul(l, 6.0f)), vnoise(add(mul(l, 6.0f), V(4, 4, 4))), 0), 0.5f))) - 0.5f); alb = mul(alb, 1 - 0.0f * cr);
+        if (prop != 32) alb = mixv(alb, V(0.12f, 0.30f, 0.06f), 0.6f * sstep(0.5f, 0.72f, fbm(add(mul(l, 1.7f), V(3, 1, 2)))) * sstep(1.4f, 0.0f, l.y));
         if (prop == 32 && n.y > 0.9f && l.y > -0.03f) { float tx = l.x / 0.62f + 0.5f, tz = l.z / 0.62f, ex = fabsf(tx - roundf(tx)), ez = fabsf(tz - roundf(tz)); int ck = ((int)floorf(tx) + (int)floorf(tz)) & 1; float tn = 0.88f + 0.2f * hash3((int)floorf(tx), (int)floorf(tz), 3);
             alb = mul(ck ? V(0.62f, 0.33f, 0.17f) : V(0.80f, 0.56f, 0.32f), tn); alb = mul(alb, 0.72f * (1 - 0.55f * sstep(0.025f, 0.010f, fminf(ex, ez)))); }
         else if (prop == 32 && n.y < 0.5f) alb = V(0.72f, 0.45f, 0.26f);

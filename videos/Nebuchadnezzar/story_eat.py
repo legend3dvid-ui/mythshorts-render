@@ -7,7 +7,7 @@ from stage import *
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VIDEO_NAME = 'The Richest King Eats Grass'
-THUMB = (('RICHEST KING', 'ON EARTH'), '', 1.0)
+THUMB = (('RICHEST KING', 'EATS GRASS'), '', .42)
 CAST_LOOK = True; HQ = True
 CAPTION_Y = .80
 YELLOW = ('you', 'grass', 'cow', 'forgot', 'feathers', 'claws', 'cows', 'crown', 'nebuchadnezzar')
@@ -156,7 +156,7 @@ def S_party(T, u):
     t = T-C_PARTY; e = t-_bl; hop = lambda k: .09*abs(math.sin(t*10+k))*(t < _co+.1 or e > .45)
     o = [KP.draw(t, (0, hop(0), -.55), 0, 1.0, crown=False), prop37('cake', (0, 0, .75), .2, 1.12, q=(1 if e < .12 else 0,)),
          cow(-1.18, hop(1), -.35, .75, .95, down=.05, turn=.1, chew=t*CH, hat=1, eyes=1.1, gx=.5, tilt=.15*math.sin(t*10)), cow(1.18, hop(2), -.35, -.75, .95, down=.05, turn=-.1, chew=t*CH, crown=1, eyes=.05 if e > .5 else 1.0, gx=-.5, tilt=-.15*math.sin(t*10)), cow(.95, hop(3), -2.3, -.3, 1.0, chew=t*CH, hat=1, eyes=1.1, leg=.5+.5*math.sin(t*10))]
-    if 0 < e < .5: o += [puff((.14*(i-1)+.05*math.sin(9*e+i), 1.2+.7*e, .75), .07*(1-e/.5)+.01, 60+i) for i in range(3)]
+    if 0 < e < .5: o += [puff((.14*(i-1)+.05*math.sin(9*e+i), .86+.5*e, .80), .05*(1-e/.5)+.008, 60+i) for i in range(3)]
     for i in range(16):
         x = 1.5*math.sin(i*2.4); y = 2.7-((t*1.1+i*.37) % 2.6); o.append(prop37('note' if False else 'feather', (x+.1*math.sin(t*4+i), y, .2+.9*math.cos(i*1.7)), t*3+i, .42, t*4+i))
     return dict(cam=V3((.2, 1.0, 4.4), (.05, 1.05, 3.9), ease(u)), tgt=(0, 1.02, 0), fov=52, scene=18, sp=season(3), objs=o, near=6.4)
@@ -169,13 +169,13 @@ def S_sky(T, u):
     o = [fours(KU, t, -.28, 0, .1, .55, crown=False, breathe=t < _up), cow(1.0, 0, -1.15, -.45, 1.0, down=.55*(1-ease((t-_sk)/.35)), turn=-.3*ease((t-_sk)/.35), chew=t*CH if t < _sk else 1, crown=1, eyes=1.0, gx=-.7*ease((t-_sk)/.3), gy=.2, grass=1)]
     return dict(cam=V3((.55, 1.15, 3.9), (.75, .32, 3.5), p), tgt=V3((.05, .72, 0), (.05, 1.28, 0), p), fov=52, scene=18, sp=season(0), objs=o, near=5.2)
 _mb, _cr = W_BACK-C_MIND, W_CROWN-C_MIND
-KM = Cast('nebu', P, [(-9, 'droop'), (_mb-.02, 'star'), (_mb+.5, 'claws'), (_cr-.55, 'stand'), (_cr+.12, 'welcome')], dict(eyes=[(-9, .35), (_mb-.05, 1.35), (_mb+.55, 1.0), (_cr-.3, 1.2), (_cr+.15, .6)], mouth=[(-9, .2), (_mb, .8), (_mb+.6, .1), (_cr+.12, .6)], brow=[(-9, .2), (_mb, .9), (_cr+.15, 0)], hair=[(-9, 1), (_mb, 0)], nails=[(-9, 1), (_mb, 0)], graze=[(-9, 1), (_mb-.05, 0)], gx=[(-9, 0), (_mb+.55, -1), (_mb+.8, 1), (_cr-.4, .5)], gy=[(-9, 0), (_cr-.4, 1), (_cr+.1, 0)], sq=[(-9, 0), (_mb-.22, -.2), (_mb, .2), (_mb+.15, 0), (_cr, -.25), (_cr+.12, .08), (_cr+.25, 0)]), dur=5, blinks=(_mb+.7,))
+KM = Cast('nebu', P, [(-9, 'droop'), (_mb-.02, 'star'), (_mb+.5, 'claws'), (_cr-.55, 'stand'), (_cr+.12, 'chest')], dict(eyes=[(-9, .35), (_mb-.05, 1.35), (_mb+.55, 1.0), (_cr-.3, 1.2), (_cr+.15, .6)], mouth=[(-9, .2), (_mb, .8), (_mb+.6, .1), (_cr+.12, .6)], brow=[(-9, .2), (_mb, .9), (_cr+.15, 0)], hair=[(-9, 1), (_mb, 0)], nails=[(-9, 1), (_mb, 0)], graze=[(-9, 1), (_mb-.05, 0)], gx=[(-9, 0), (_mb+.55, -1), (_mb+.8, 1), (_cr-.4, .5)], gy=[(-9, 0), (_cr-.4, 1), (_cr+.1, 0)], sq=[(-9, 0), (_mb-.22, -.2), (_mb, .2), (_mb+.15, 0), (_cr, -.25), (_cr+.12, .08), (_cr+.25, 0)]), dur=5, blinks=(_mb+.7,))
 def S_mind(T, u):
     t = T-C_MIND; e = max(0, t-_mb); on = t >= _cr; f = clamp((t-_cr+.55)/.55); has = f <= 0
     o = [KM.draw(t, (-.32, 0, .1), .12, crown=on), cow(1.02, 0, -.55, -.45, 1.0, turn=-.25, chew=1, crown=1 if has else 0, eyes=1.0 if has else 1.3, gx=-.4 if has else -.7, gy=0 if has else .9*(1-f), tilt=-.1)]
     if e > 0:
         for i in range(16):
-            a = i*.785+.2; v = 1.0+.5*((i*7) % 5)/5; s = 1.5*(1-ease((e-.7)/.4))
+            a = i*.785+.2; v = 1.0+.5*((i*7) % 5)/5; s = 1.5*(1-ease((e-.7)/.4))*ease(e/.14)
             if s > .02: o.append(prop37('feather', (-.32+v*1.5*(1-math.exp(-3*e))*math.cos(a), 1.75+v*1.2*(1-math.exp(-3*e))*math.sin(a)-.8*e*e, .1+.5*math.sin(i*2.1)), 3*e+i, s, 5*e+i))
     if 0 < f < 1: h = V3((.86, 1.62, -.3), (-.30, 2.02, .1), ease(f)); o.append(prop37('crown', (h[0], h[1]+1.0*4*f*(1-f)*.55, h[2]), 6*f, .66+.34*f, 6.283*f))
     q = ease((t-_mb+.1)/.4)
