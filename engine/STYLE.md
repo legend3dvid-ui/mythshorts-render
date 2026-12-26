@@ -50,3 +50,8 @@
 - Payoff shots cut to a new angle on the action, with the funny object big in front and the reaction visible behind it.
 - Before any full render: look at every shot at full 1080x1920 size, close up, not only on small contact sheets.
 - render.yml cuts shots into 40-frame pieces; `shots` input renders only some shots.
+
+## Opening rule (from the Kakudmi numbers: 47.8% stayed, 708 views)
+- The strange thing is on screen in the very first frame, big, with one face and at most one other character.
+- The strange word is SPOKEN within about 1 second ("YOU are eating grass... and you're the richest king on earth"), never saved for the end of the line. Kakudmi said "dead" at 3.2 s, the grass king says "grass" at 2.8 s: both too late.
+- Something moves or the angle changes within the first 1.5 seconds.
