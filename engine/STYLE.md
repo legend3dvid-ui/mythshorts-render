@@ -55,3 +55,8 @@
 - The strange thing is on screen in the very first frame, big, with one face and at most one other character.
 - The strange word is SPOKEN within about 1 second ("YOU are eating grass... and you're the richest king on earth"), never saved for the end of the line. Kakudmi said "dead" at 3.2 s, the grass king says "grass" at 2.8 s: both too late.
 - Something moves or the angle changes within the first 1.5 seconds.
+
+## Story format v2 (user's decision, 2026-12-26; replaces the older first and last line rules)
+- Frame 1 SHOWS the strange thing. The first line does not describe it, it ASKS about it: "WHY are you eating grass?" Then the story explains.
+- The last line is a question, not the name: "Do you know who this is?" Never say or show the name in the video. No name in title, thumbnail or description either, so people can guess in the comments.
+- Pick only stories whose first frame makes a stranger ask "why?" with the sound off.
